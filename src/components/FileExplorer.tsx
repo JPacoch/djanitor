@@ -256,15 +256,25 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 
       {/* Compact Directory Contents Table for small items & fast keyboard/mouse inspection */}
       {showListTable && children.length > 0 && (
-        <div className="border-t border-slate-100 max-h-56 overflow-y-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-slate-50/80 sticky top-0 text-[11px] text-slate-500 uppercase tracking-tight border-b border-slate-100">
+        <div className="border-t border-slate-100 max-h-56 overflow-y-auto relative">
+          <table className="w-full text-left border-separate border-spacing-0 text-xs">
+            <thead className="sticky top-0 z-20 bg-slate-50 text-[11px] text-slate-500 uppercase tracking-tight">
               <tr>
-                <th className="py-2 pl-4 pr-2 font-medium">Name</th>
-                <th className="py-2 px-2 font-medium">Category</th>
-                <th className="py-2 px-2 font-medium text-right">Items</th>
-                <th className="py-2 px-2 font-medium text-right">Modified</th>
-                <th className="py-2 pl-2 pr-4 font-medium text-right">Size</th>
+                <th className="sticky top-0 z-20 bg-slate-50 border-b border-slate-200 py-2 pl-4 pr-2 font-semibold">
+                  Name
+                </th>
+                <th className="sticky top-0 z-20 bg-slate-50 border-b border-slate-200 py-2 px-2 font-semibold">
+                  Category
+                </th>
+                <th className="sticky top-0 z-20 bg-slate-50 border-b border-slate-200 py-2 px-2 font-semibold text-right">
+                  Items
+                </th>
+                <th className="sticky top-0 z-20 bg-slate-50 border-b border-slate-200 py-2 px-2 font-semibold text-right">
+                  Modified
+                </th>
+                <th className="sticky top-0 z-20 bg-slate-50 border-b border-slate-200 py-2 pl-2 pr-4 font-semibold text-right">
+                  Size
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

@@ -20,7 +20,7 @@ async function main() {
   });
 
   await vite.listen();
-  console.log('✓ Disk Space Analyser & Cleanup Assistant ready:');
+  console.log('✓ djanitor — Disk Space Analyser & Cleanup Assistant ready:');
   vite.printUrls();
 }
 

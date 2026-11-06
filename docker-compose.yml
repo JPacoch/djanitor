@@ -1,0 +1,20 @@
+services:
+  djanitor:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: djanitor:latest
+    container_name: djanitor
+    restart: unless-stopped
+    ports:
+      - "${DJANITOR_PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      # Path inside the container that djanitor scans by default
+      - SCAN_ROOT=/scan
+      # Host path prefix used when generating cleanup scripts so commands match your host OS paths
+      - HOST_PATH_PREFIX=${SCAN_HOST_PATH:-/home}
+    volumes:
+      # Mount the host directory you want to analyse as read-only (:ro) for maximum safety
+      - ${SCAN_HOST_PATH:-/home}:/scan:ro

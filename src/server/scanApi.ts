@@ -1,4 +1,3 @@
-import { buildDemoScanResult } from '../features/scanner/demoData';
 import {
   cancelActiveScan,
   detectSupportedOS,
@@ -14,16 +13,8 @@ export async function handleScanStart(req: Request): Promise<Response> {
   try {
     const body = (await req.json().catch(() => ({}))) as {
       rootPath?: string;
-      mode?: 'real' | 'demo';
     };
 
-    if (body.mode === 'demo') {
-      const demoResult = buildDemoScanResult();
-      return Response.json(demoResult);
-    }
-
-    // Launch real filesystem scan asynchronously so polling /api/scan/status works smoothly,
-    // or await if quick
     activeScanPromise = runFilesystemScan(body.rootPath);
     const result = await activeScanPromise;
     return Response.json(result);
@@ -55,11 +46,7 @@ export function handleScanCancel(): Response {
   return Response.json({ cancelled: true, progress });
 }
 
-export function handleScanResult(url: URL): Response {
-  const mode = url.searchParams.get('mode');
-  if (mode === 'demo') {
-    return Response.json(buildDemoScanResult());
-  }
+export function handleScanResult(): Response {
   const last = getLastScanResult();
   if (!last) {
     return Response.json(

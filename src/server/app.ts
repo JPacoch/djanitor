@@ -40,7 +40,7 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
   } else if (pathname === '/api/scan/cancel' && req.method === 'POST') {
     response = handleScanCancel();
   } else if (pathname === '/api/scan/result' && req.method === 'GET') {
-    response = handleScanResult(url);
+    response = handleScanResult();
   } else if (pathname === '/api/recommendations' && req.method === 'GET') {
     response = handleGetRecommendations();
   } else if (pathname === '/api/cleanup/script' && req.method === 'POST') {
@@ -69,7 +69,7 @@ export function startApiServer(port = 3001) {
     async fetch(req) {
       const apiRes = await handleApiRequest(req);
       if (apiRes) return apiRes;
-      return new Response('SysAlert API Server Running', { status: 200 });
+      return new Response('djanitor API Server Running', { status: 200 });
     },
   });
 

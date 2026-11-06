@@ -10,7 +10,7 @@ import {
   Terminal,
   X,
 } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { CleanupScriptResponse, SupportedOS } from '../types';
 import { formatBytes } from '../utils/format';
 
@@ -20,8 +20,7 @@ interface CleanupScriptModalProps {
   scriptResponse: CleanupScriptResponse | null;
   loading: boolean;
   targetOs: SupportedOS;
-  dryRun: boolean;
-  onChangeOptions: (os: SupportedOS, dryRun: boolean) => void;
+  onChangeOs: (os: SupportedOS) => void;
 }
 
 export const CleanupScriptModal: React.FC<CleanupScriptModalProps> = ({
@@ -30,8 +29,7 @@ export const CleanupScriptModal: React.FC<CleanupScriptModalProps> = ({
   scriptResponse,
   loading,
   targetOs,
-  dryRun,
-  onChangeOptions,
+  onChangeOs,
 }) => {
   const [copied, setCopied] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<'script' | 'operations'>('script');
@@ -39,6 +37,15 @@ export const CleanupScriptModal: React.FC<CleanupScriptModalProps> = ({
     Record<string, { exists: boolean; isSymbolicLink: boolean }> | null
   >(null);
   const [verifying, setVerifying] = useState<boolean>(false);
+
+  // Always reset to the Generated Script tab when opening the modal
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab('script');
+      setVerifiedPaths(null);
+      setCopied(false);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -49,7 +56,6 @@ export const CleanupScriptModal: React.FC<CleanupScriptModalProps> = ({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback copy via textarea
       const ta = document.createElement('textarea');
       ta.value = scriptResponse.scriptContent;
       document.body.appendChild(ta);
@@ -69,8 +75,7 @@ export const CleanupScriptModal: React.FC<CleanupScriptModalProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    const suffix = scriptResponse.dryRun ? '-dry-run' : '';
-    a.download = `disk-cleanup${suffix}${scriptResponse.fileExtension}`;
+    a.download = `djanitor-cleanup${scriptResponse.fileExtension}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -137,68 +142,112 @@ export const CleanupScriptModal: React.FC<CleanupScriptModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Controls Bar: OS Switch, Dry-Run Toggle, Summary Badges */}
-        <div className="px-6 py-3 border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Shell / OS selector */}
-            <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
+        {/* Unified Navigation & Controls Bar */}
+        <div className="px-6 py-3 border-b border-slate-200/80 bg-white flex flex-wrap items-center justify-between gap-3">
+          {/* Primary View Switcher: Generated Script vs Affected Paths */}
+          <div
+            role="tablist"
+            aria-label="Cleanup script view"
+            className="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/90 text-xs"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'script'}
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveTab('script');
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                activeTab === 'script'
+                  ? 'bg-slate-900 text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Terminal className="w-3.5 h-3.5" />
+              Generated Script ({scriptResponse?.shellName === 'powershell' ? 'PowerShell .ps1' : 'Bash .sh'})
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'operations'}
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveTab('operations');
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                activeTab === 'operations'
+                  ? 'bg-slate-900 text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Affected Paths ({scriptResponse?.operations.length || 0})
+            </button>
+          </div>
+
+          {/* Right side: Shell Format Switcher & Summary Badges */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[11px]">
               <button
                 type="button"
-                onClick={() => onChangeOptions('linux', dryRun)}
-                className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveTab('script');
+                  if (targetOs === 'win32') {
+                    onChangeOs('linux');
+                  }
+                }}
+                className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
                   targetOs !== 'win32'
                     ? 'bg-white text-slate-900 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Bash (Linux / macOS)
+                Bash (.sh)
               </button>
               <button
                 type="button"
-                onClick={() => onChangeOptions('win32', dryRun)}
-                className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveTab('script');
+                  if (targetOs !== 'win32') {
+                    onChangeOs('win32');
+                  }
+                }}
+                className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
                   targetOs === 'win32'
                     ? 'bg-white text-slate-900 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                PowerShell (Windows)
+                PowerShell (.ps1)
               </button>
             </div>
 
-            {/* Dry-run switch */}
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 transition-colors">
-              <input
-                type="checkbox"
-                checked={dryRun}
-                onChange={(e) => onChangeOptions(targetOs, e.target.checked)}
-                className="w-3.5 h-3.5 rounded accent-slate-900"
-              />
-              <span>Dry-run mode (simulate only)</span>
-            </label>
-          </div>
-
-          {scriptResponse && (
-            <div className="flex items-center gap-2 text-xs">
-              <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium tabular-nums">
-                {scriptResponse.safeCount} Safe
-              </span>
-              {scriptResponse.reviewCount > 0 && (
-                <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium tabular-nums">
-                  {scriptResponse.reviewCount} Review First
+            {scriptResponse && (
+              <>
+                <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium tabular-nums">
+                  {scriptResponse.safeCount} Safe
                 </span>
-              )}
-              <span className="px-2.5 py-1 rounded-full bg-slate-900 text-white font-semibold tabular-nums">
-                ~{formatBytes(scriptResponse.deduplicatedBytes)} reclaimable
-              </span>
-            </div>
-          )}
+                {scriptResponse.reviewCount > 0 && (
+                  <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium tabular-nums">
+                    {scriptResponse.reviewCount} Review
+                  </span>
+                )}
+                <span className="px-2.5 py-1 rounded-full bg-slate-900 text-white font-semibold tabular-nums">
+                  ~{formatBytes(scriptResponse.deduplicatedBytes)}
+                </span>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Warnings Banner if Review items or deduplicated paths are present */}
@@ -216,55 +265,14 @@ export const CleanupScriptModal: React.FC<CleanupScriptModalProps> = ({
           </div>
         )}
 
-        {/* View Tabs: Generated Script vs Step-by-Step Operations */}
-        <div className="px-6 pt-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/30">
-          <div className="flex items-center gap-4 text-xs font-medium">
-            <button
-              type="button"
-              onClick={() => setActiveTab('script')}
-              className={`pb-2.5 border-b-2 transition-colors flex items-center gap-1.5 ${
-                activeTab === 'script'
-                  ? 'border-slate-900 text-slate-900 font-semibold'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              <Terminal className="w-3.5 h-3.5" />
-              Generated Script ({scriptResponse?.shellName === 'powershell' ? 'PowerShell .ps1' : 'Bash .sh'})
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('operations')}
-              className={`pb-2.5 border-b-2 transition-colors flex items-center gap-1.5 ${
-                activeTab === 'operations'
-                  ? 'border-slate-900 text-slate-900 font-semibold'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Affected Paths &amp; Explanations ({scriptResponse?.operations.length || 0})
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleVerifyOnDisk}
-            disabled={verifying || !scriptResponse}
-            className="mb-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs"
-          >
-            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-            {verifying ? 'Verifying paths...' : 'Verify paths exist on disk'}
-          </button>
-        </div>
-
-        {/* Body */}
+        {/* Modal Body */}
         <div className="flex-1 overflow-y-auto p-6 bg-slate-50/40">
           {loading || !scriptResponse ? (
             <div className="py-16 text-center text-sm text-slate-500">
               Generating safe cleanup script...
             </div>
           ) : activeTab === 'script' ? (
-            <div className="space-y-4">
+            <div key="tab-script" className="space-y-4">
               <div className="rounded-xl bg-slate-900 text-slate-100 p-4 font-mono text-xs overflow-x-auto leading-relaxed border border-slate-800 shadow-inner">
                 <pre className="whitespace-pre">{scriptResponse.scriptContent}</pre>
               </div>
@@ -293,16 +301,31 @@ export const CleanupScriptModal: React.FC<CleanupScriptModalProps> = ({
                 <div className="bg-white border border-slate-200/80 rounded-lg p-3">
                   <div className="font-semibold text-slate-800 flex items-center gap-1.5">
                     <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
-                    Explicit Confirmation Required
+                    Explicit Confirmation Prompt
                   </div>
                   <p className="text-slate-500 mt-1 text-[11px]">
-                    Includes an interactive terminal prompt ([y/N]) and supports <code className="font-mono">--dry-run</code> inspection.
+                    Prompts for interactive confirmation ([y/N]) in your terminal before removing any files.
                   </p>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div key="tab-operations" className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-500">
+                  Showing {scriptResponse.operations.length} deduplicated cleanup target(s)
+                </span>
+                <button
+                  type="button"
+                  onClick={handleVerifyOnDisk}
+                  disabled={verifying}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+                >
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                  {verifying ? 'Verifying paths...' : 'Verify paths exist on disk'}
+                </button>
+              </div>
+
               {scriptResponse.operations.map((op, index) => {
                 const verifyInfo = verifiedPaths ? verifiedPaths[op.path] : undefined;
                 return (
@@ -335,7 +358,7 @@ export const CleanupScriptModal: React.FC<CleanupScriptModalProps> = ({
                                 : 'bg-slate-100 text-slate-500'
                             }`}
                           >
-                            {verifyInfo.exists ? 'Verified on disk' : 'Not on disk (demo/cleaned)'}
+                            {verifyInfo.exists ? 'Verified on disk' : 'Not found on disk'}
                           </span>
                         )}
                       </div>
@@ -363,8 +386,8 @@ export const CleanupScriptModal: React.FC<CleanupScriptModalProps> = ({
             Save and inspect the script, then run{' '}
             <code className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono">
               {targetOs === 'win32'
-                ? 'powershell -ExecutionPolicy Bypass -File ./disk-cleanup.ps1'
-                : 'bash ./disk-cleanup.sh'}
+                ? 'powershell -ExecutionPolicy Bypass -File ./djanitor-cleanup.ps1'
+                : 'bash ./djanitor-cleanup.sh'}
             </code>
           </div>
 

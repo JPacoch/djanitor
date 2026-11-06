@@ -16,9 +16,20 @@ function escapePowerShellSingleQuoted(str: string): string {
   return `'${str.replace(/'/g, `''`)}'`;
 }
 
+function toHostPath(containerPath: string): string {
+  const scanRoot = process.env.SCAN_ROOT?.replace(/\/+$/, '');
+  const hostPrefix = process.env.HOST_PATH_PREFIX?.replace(/\/+$/, '');
+  if (scanRoot && hostPrefix && containerPath.startsWith(scanRoot)) {
+    return hostPrefix + containerPath.slice(scanRoot.length);
+  }
+  return containerPath;
+}
+
 export function generateCleanupScript(req: CleanupScriptRequest): CleanupScriptResponse {
   const selectedSet = new Set(req.selectedIds);
-  const rawSelected = req.recommendations.filter((r) => selectedSet.has(r.id));
+  const rawSelected = req.recommendations
+    .filter((r) => selectedSet.has(r.id))
+    .map((r) => ({ ...r, path: toHostPath(r.path) }));
 
   const {
     deduplicated,
@@ -105,7 +116,7 @@ function buildBashScript(
   const lines: string[] = [
     `#!/usr/bin/env bash`,
     `# ==============================================================================`,
-    `# Disk Space Cleanup Assistant — Generated Cleanup Script`,
+    `# djanitor — Generated Disk Space Cleanup Script`,
     `# Generated at: ${timestamp}`,
     `# Mode:         ${dryRun ? 'DRY-RUN (Simulation only — no files will be deleted)' : 'LIVE EXECUTION (Requires interactive confirmation)'}`,
     `# Selected:     ${items.length} item(s) (~${formattedTotal} estimated reclaimable)`,
@@ -118,7 +129,7 @@ function buildBashScript(
     `fi`,
     ``,
     `echo "=================================================================="`,
-    `echo " Disk Space Cleanup Assistant"`,
+    `echo " djanitor — Disk Space Cleanup Assistant"`,
     `echo " Items selected: ${items.length} (~${formattedTotal} estimated)"`,
     `if [[ "$DRY_RUN" -eq 1 ]]; then`,
     `  echo " Mode: DRY-RUN (No files or directories will be modified)"`,
@@ -212,7 +223,7 @@ function buildPowerShellScript(
   const formattedTotal = formatBytes(totalBytes);
   const lines: string[] = [
     `# ==============================================================================`,
-    `# Disk Space Cleanup Assistant — Generated PowerShell Cleanup Script`,
+    `# djanitor — Generated PowerShell Cleanup Script`,
     `# Generated at: ${timestamp}`,
     `# Mode:         ${dryRun ? 'DRY-RUN (Simulation only)' : 'LIVE EXECUTION (Requires interactive confirmation)'}`,
     `# Selected:     ${items.length} item(s) (~${formattedTotal} estimated reclaimable)`,
@@ -224,7 +235,7 @@ function buildPowerShellScript(
     `$ErrorActionPreference = 'Stop'`,
     ``,
     `Write-Host "==================================================================" -ForegroundColor Cyan`,
-    `Write-Host " Disk Space Cleanup Assistant"`,
+    `Write-Host " djanitor — Disk Space Cleanup Assistant"`,
     `Write-Host " Items selected: ${items.length} (~${formattedTotal} estimated)"`,
     `if ($DryRun) {`,
     `    Write-Host " Mode: DRY-RUN (No files or directories will be modified)" -ForegroundColor Yellow`,

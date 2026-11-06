@@ -41,6 +41,9 @@ export function detectSupportedOS(): SupportedOS {
 }
 
 export function getDefaultHomeDir(): string {
+  if (process.env.SCAN_ROOT) {
+    return path.resolve(process.env.SCAN_ROOT);
+  }
   return os.homedir() || process.cwd();
 }
 
@@ -459,7 +462,6 @@ export async function runFilesystemScan(customRootPath?: string): Promise<ScanRe
 
     const result: ScanResult = {
       scanId,
-      mode: 'real',
       os: osType,
       homeDir,
       rootPath: resolvedRoot,

@@ -1,19 +1,31 @@
 import * as fs from 'node:fs/promises';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { detectSupportedOS, getDefaultHomeDir } from '../features/scanner/scanner';
 
 export async function handleFilesystemInfo(): Promise<Response> {
   const homeDir = getDefaultHomeDir();
-  const os = detectSupportedOS();
+  const osType = detectSupportedOS();
   const cwd = process.cwd();
 
-  const presets = [
-    { label: 'Home Directory (~)', path: homeDir },
-    { label: 'Current Workspace', path: cwd },
+  const presets: { label: string; path: string }[] = [
+    {
+      label: process.env.SCAN_ROOT ? `Mounted Target (${homeDir})` : 'Home Directory (~)',
+      path: homeDir,
+    },
   ];
 
+  const actualOsHome = os.homedir();
+  if (actualOsHome && actualOsHome !== homeDir) {
+    presets.push({ label: 'Container Home (~)', path: actualOsHome });
+  }
+
+  if (cwd !== homeDir) {
+    presets.push({ label: 'Current Workspace', path: cwd });
+  }
+
   return Response.json({
-    os,
+    os: osType,
     homeDir,
     cwd,
     presets,

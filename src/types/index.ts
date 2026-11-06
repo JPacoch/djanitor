@@ -74,7 +74,6 @@ export interface ScanProgress {
 
 export interface ScanResult {
   scanId: string;
-  mode: 'real' | 'demo';
   os: SupportedOS;
   homeDir: string;
   rootPath: string;

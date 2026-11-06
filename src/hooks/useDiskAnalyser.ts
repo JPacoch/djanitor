@@ -16,12 +16,36 @@ import { deduplicateSelectedRecommendations } from '../utils/format';
 
 export type TreemapColorMode = 'category' | 'cleanup';
 
-const PREF_KEY_VIEW_MODE = 'sys_alert_treemap_mode';
+export interface ScopePreset {
+  label: string;
+  path: string;
+  isCustom?: boolean;
+}
+
+const PREF_KEY_VIEW_MODE = 'djanitor_treemap_mode';
+const PREF_KEY_CUSTOM_PRESETS = 'djanitor_custom_presets';
+
+function loadSavedCustomPresets(): ScopePreset[] {
+  try {
+    const raw = localStorage.getItem(PREF_KEY_CUSTOM_PRESETS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((p) => p && typeof p.path === 'string' && typeof p.label === 'string')
+      .map((p) => ({ label: p.label, path: p.path, isCustom: true }));
+  } catch {
+    return [];
+  }
+}
 
 export function useDiskAnalyser() {
-  const [scanMode, setScanMode] = useState<'real' | 'demo'>('real');
   const [scanRootInput, setScanRootInput] = useState<string>('');
-  const [presets, setPresets] = useState<{ label: string; path: string }[]>([]);
+  const [defaultPresets, setDefaultPresets] = useState<ScopePreset[]>([]);
+  const [customPresets, setCustomPresets] = useState<ScopePreset[]>(() =>
+    loadSavedCustomPresets()
+  );
+
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [progress, setProgress] = useState<ScanProgress | null>(null);
   const [isScanning, setIsScanning] = useState<boolean>(false);
@@ -43,14 +67,54 @@ export function useDiskAnalyser() {
   // Recommendations selection state (never persisted as auto-delete permission)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  // Script modal state
+  // Script modal & OS state
   const [isScriptModalOpen, setIsScriptModalOpen] = useState<boolean>(false);
   const [scriptResponse, setScriptResponse] = useState<CleanupScriptResponse | null>(null);
   const [scriptLoading, setScriptLoading] = useState<boolean>(false);
   const [scriptOs, setScriptOs] = useState<SupportedOS>('linux');
-  const [scriptDryRun, setScriptDryRun] = useState<boolean>(false);
 
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const presets = useMemo<ScopePreset[]>(() => {
+    const defaultPaths = new Set(defaultPresets.map((p) => p.path));
+    const dedupedCustom = customPresets.filter((p) => !defaultPaths.has(p.path));
+    return [...defaultPresets, ...dedupedCustom];
+  }, [defaultPresets, customPresets]);
+
+  const saveCustomPreset = useCallback(
+    (targetPath: string, customLabel?: string) => {
+      const trimmed = targetPath.trim().replace(/\/+$/, '') || targetPath.trim();
+      if (!trimmed) return;
+      if (presets.some((p) => p.path === trimmed)) return;
+
+      const folderName =
+        trimmed.split(/[/\\]/).filter(Boolean).pop() || trimmed;
+      const label = customLabel?.trim() || `${folderName} (${trimmed})`;
+
+      setCustomPresets((prev) => {
+        const next = [...prev, { label, path: trimmed, isCustom: true }];
+        try {
+          localStorage.setItem(PREF_KEY_CUSTOM_PRESETS, JSON.stringify(next));
+        } catch {
+          // Ignore storage error
+        }
+        return next;
+      });
+    },
+    [presets]
+  );
+
+  const deleteCustomPreset = useCallback((targetPath: string) => {
+    setCustomPresets((prev) => {
+      const next = prev.filter((p) => p.path !== targetPath);
+      try {
+        localStorage.setItem(PREF_KEY_CUSTOM_PRESETS, JSON.stringify(next));
+      } catch {
+        // Ignore storage error
+      }
+      return next;
+    });
+  }, []);
 
   const stopPolling = useCallback(() => {
     if (pollTimerRef.current) {
@@ -60,29 +124,26 @@ export function useDiskAnalyser() {
   }, []);
 
   const startScan = useCallback(
-    async (options?: { rootPath?: string; mode?: 'real' | 'demo' }) => {
-      const targetMode = options?.mode ?? scanMode;
+    async (options?: { rootPath?: string }) => {
       const targetRoot = options?.rootPath ?? scanRootInput;
 
       setError(null);
       setIsScanning(true);
 
-      if (targetMode === 'real') {
-        stopPolling();
-        pollTimerRef.current = setInterval(async () => {
-          try {
-            const res = await fetch('/api/scan/status');
-            if (res.ok) {
-              const data = await res.json();
-              if (data.progress) {
-                setProgress(data.progress);
-              }
+      stopPolling();
+      pollTimerRef.current = setInterval(async () => {
+        try {
+          const res = await fetch('/api/scan/status');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.progress) {
+              setProgress(data.progress);
             }
-          } catch {
-            // Ignore transient poll error
           }
-        }, 300);
-      }
+        } catch {
+          // Ignore transient poll error
+        }
+      }, 300);
 
       try {
         const res = await fetch('/api/scan/start', {
@@ -90,7 +151,6 @@ export function useDiskAnalyser() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             rootPath: targetRoot || undefined,
-            mode: targetMode,
           }),
         });
 
@@ -108,7 +168,6 @@ export function useDiskAnalyser() {
         const result = data as ScanResult;
         setScanResult(result);
         setCurrentDirPath(result.rootNode.path);
-        setScriptOs(result.os);
 
         // Pre-select safe items by default so the user immediately sees "Free after cleanup" impact
         const defaultSafeIds = new Set(
@@ -124,7 +183,7 @@ export function useDiskAnalyser() {
         setIsScanning(false);
       }
     },
-    [scanMode, scanRootInput, stopPolling]
+    [scanRootInput, stopPolling]
   );
 
   const cancelScan = useCallback(async () => {
@@ -151,15 +210,20 @@ export function useDiskAnalyser() {
         if (infoRes.ok && mounted) {
           const info = await infoRes.json();
           setScanRootInput(info.homeDir || '');
-          setPresets(info.presets || []);
+          setDefaultPresets(
+            (info.presets || []).map((p: ScopePreset) => ({
+              ...p,
+              isCustom: false,
+            }))
+          );
           setScriptOs(info.os || 'linux');
-          await startScan({ rootPath: info.homeDir, mode: 'real' });
+          await startScan({ rootPath: info.homeDir });
         } else if (mounted) {
-          await startScan({ mode: 'real' });
+          await startScan();
         }
       } catch {
         if (mounted) {
-          await startScan({ mode: 'real' });
+          await startScan();
         }
       }
     }
@@ -170,14 +234,6 @@ export function useDiskAnalyser() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const handleModeSwitch = useCallback(
-    async (newMode: 'real' | 'demo') => {
-      setScanMode(newMode);
-      await startScan({ mode: newMode, rootPath: scanRootInput });
-    },
-    [scanRootInput, startScan]
-  );
 
   const handleColorModeChange = useCallback((mode: TreemapColorMode) => {
     setColorMode(mode);
@@ -255,6 +311,7 @@ export function useDiskAnalyser() {
     const baseFree = scanResult?.metrics.freeDiskSpace || 0;
     const totalDisk = scanResult?.metrics.totalDiskSpace || 0;
     const notScanned = scanResult?.metrics.notScannedSpace || 0;
+    const scannedSpace = scanResult?.metrics.scannedSpace || 0;
 
     const safeBytes = safeRecommendations.reduce(
       (sum, r) => sum + r.estimatedRecoverable,
@@ -271,6 +328,7 @@ export function useDiskAnalyser() {
     return {
       currentFreeBytes: baseFree,
       totalDiskBytes: totalDisk,
+      scannedBytes: scannedSpace,
       freeAfterCleanupBytes: freeAfterCleanup,
       recoverableSelectedBytes: recoverableSelected,
       safeToRemoveBytes: safeBytes,
@@ -301,7 +359,6 @@ export function useDiskAnalyser() {
       safeRecommendations.every((r) => selectedIds.has(r.id));
 
     if (allSafeSelected) {
-      // Deselect safe items
       setSelectedIds((prev) => {
         const next = new Set(prev);
         for (const r of safeRecommendations) {
@@ -325,10 +382,9 @@ export function useDiskAnalyser() {
   }, []);
 
   const generateScript = useCallback(
-    async (overrideOs?: SupportedOS, overrideDryRun?: boolean) => {
+    async (overrideOs?: SupportedOS) => {
       if (!scanResult) return;
       const targetOs = overrideOs ?? scriptOs;
-      const dryRun = overrideDryRun ?? scriptDryRun;
 
       setScriptLoading(true);
       setIsScriptModalOpen(true);
@@ -341,7 +397,7 @@ export function useDiskAnalyser() {
             selectedIds: Array.from(selectedIds),
             recommendations: scanResult.recommendations,
             targetOs,
-            dryRun,
+            dryRun: false,
           }),
         });
         if (res.ok) {
@@ -352,15 +408,15 @@ export function useDiskAnalyser() {
         setScriptLoading(false);
       }
     },
-    [scanResult, scriptOs, scriptDryRun, selectedIds]
+    [scanResult, scriptOs, selectedIds]
   );
 
   return {
-    scanMode,
-    handleModeSwitch,
     scanRootInput,
     setScanRootInput,
     presets,
+    saveCustomPreset,
+    deleteCustomPreset,
     scanResult,
     progress,
     isScanning,
@@ -392,8 +448,6 @@ export function useDiskAnalyser() {
     scriptLoading,
     scriptOs,
     setScriptOs,
-    scriptDryRun,
-    setScriptDryRun,
     generateScript,
   };
 }

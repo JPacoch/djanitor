@@ -10,6 +10,12 @@
   }
 }
 
+.font-brand {
+  font-family: "Space Grotesk", "Outfit", "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-feature-settings: "ss01" on, "ss02" on, "cv01" on;
+  letter-spacing: -0.045em;
+}
+
 /* Subtle custom scrollbars for panels */
 ::-webkit-scrollbar {
   width: 6px;

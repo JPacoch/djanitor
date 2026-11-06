@@ -1,34 +1,63 @@
-# Local Disk Space Analyser & Cleanup Assistant
+<p align="center">
+  <img src="./public/djanitor-header.svg" alt="djanitor — Local Disk Space Analyser & Safe Cleanup Assistant" width="100%" />
+</p>
 
-A desktop-oriented local disk space analyser, interactive D3 squarified treemap explorer, rule-based cache detector, and safe cleanup script generator built with **Bun**, **React**, **TypeScript**, **Vite**, **Tailwind CSS**, **Lucide React**, and **D3 Hierarchy**.
+**djanitor** is a fast, desktop-oriented disk space analyser, interactive D3 treemap explorer, and safe cleanup script generator. It runs natively on **Linux**, **macOS**, **Windows**, and **WSL**, or inside a container via **Docker Compose** / **Portainer**.
 
-## Quick Start
+---
 
-Install dependencies:
+## Option 1: Run with Bun (Linux, macOS, WSL & Windows)
+
+### 1. Install Bun
+
+- **Linux / macOS / WSL:**
+  ```bash
+  curl -fsSL https://bun.sh/install | bash
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  powershell -c "irm bun.sh/install.ps1 | iex"
+  ```
+
+### 2. Install & Start `djanitor`
 
 ```bash
+git clone https://github.com/JPacoch/djanitor.git
+cd djanitor
 bun install
-```
-
-Start the unified development server (starts both the Bun filesystem/scan backend and the Vite React frontend in a single command):
-
-```bash
 bun dev
 ```
 
 Open **http://localhost:5173** in your browser.
 
-## Scripts
+---
 
-- `bun dev` — Starts the backend API (`http://localhost:3001`) and Vite frontend (`http://localhost:5173`) with `/api` proxy in a single process.
-- `bun run build` — Builds the production frontend bundle into `dist/`.
-- `bun start` — Runs the production Bun server serving both `dist/` and `/api/*`.
-- `bun run typecheck` — Runs `tsc --noEmit` to verify TypeScript types across frontend and backend.
+## Option 2: Run with Docker Compose (Linux, macOS, WSL & Windows)
 
-## Architecture
+Mount the host directory you want to analyse in **read-only (`:ro`)** mode so the container can inspect disk usage safely while generating cleanup scripts tailored to your host paths.
 
-- `src/components/` — `Dashboard`, `StorageSummary`, `FileExplorer`, `StorageTreemap`, `RecommendationPanel`, `RecommendationItem`, `CleanupScriptModal`
-- `src/features/scanner/` — Streaming asynchronous filesystem scanner (`scanner.ts`) with symlink protection, hard-link inode deduplication, permission-error resilience, and live cancellation + optional workstation preset (`demoData.ts`)
-- `src/features/recommendations/` — Rule-based recommendation engine (`rules.ts`, `engine.ts`) classifying items into `Safe to remove` and `Review first`
-- `src/features/cleanup/` — OS-aware Bash (`.sh`) and PowerShell (`.ps1`) cleanup script generator (`scriptGenerator.ts`) with literal path quoting, symlink/root guards, dry-run mode, and interactive confirmation
-- `src/server/` — Bun HTTP API endpoints (`scanApi.ts`, `filesystemApi.ts`, `recommendationApi.ts`, `cleanupScriptApi.ts`, `app.ts`, `dev.ts`, `prod.ts`)
+### Linux / macOS / WSL
+
+```bash
+# Scan your home directory (default port 3000)
+SCAN_HOST_PATH=$HOME docker compose up -d --build
+```
+
+### Windows (PowerShell with Docker Desktop)
+
+```powershell
+$env:SCAN_HOST_PATH="C:\Users\$env:USERNAME"; docker compose up -d --build
+```
+
+Open **http://localhost:3000** in your browser.
+
+---
+
+## Deploying in Portainer
+
+1. In Portainer, go to **Stacks** -> **Add stack**.
+2. Select **Repository** (or **Web editor**) and use [`docker-compose.yml`](./docker-compose.yml).
+3. Set environment variables:
+   - `SCAN_HOST_PATH`: Host path to inspect (e.g. `/home/youruser` or `/`)
+   - `DJANITOR_PORT`: Web UI port (default `3000`)
+4. Click **Deploy the stack**.
