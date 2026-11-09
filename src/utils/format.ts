@@ -7,7 +7,6 @@ export function formatBytes(bytes: number, decimals = 1): string {
   const sizes = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
   const i = Math.min(sizes.length - 1, Math.floor(Math.log(bytes) / Math.log(k)));
   const value = bytes / Math.pow(k, i);
-  // Use 0 decimals for B and KB, 1 or 2 for MB/GB/TB
   const effectiveDecimals = i <= 1 ? 0 : value >= 100 ? 1 : dm;
   return `${value.toFixed(effectiveDecimals)} ${sizes[i]}`;
 }
@@ -39,6 +38,10 @@ export interface CategoryMeta {
   tileBorder: string;
   tileText: string;
   tileSubtext: string;
+  darkTileBg: string;
+  darkTileBorder: string;
+  darkTileText: string;
+  darkTileSubtext: string;
   badgeBg: string;
   badgeText: string;
   dotColor: string;
@@ -55,8 +58,12 @@ export const CATEGORY_META: Record<StorageCategory, CategoryMeta> = {
     tileBorder: '#BFDBFE',
     tileText: '#1E3A8A',
     tileSubtext: '#3B82F6',
-    badgeBg: 'bg-blue-50 border-blue-200',
-    badgeText: 'text-blue-700',
+    darkTileBg: '#111F3D',
+    darkTileBorder: '#1E40AF',
+    darkTileText: '#DBEAFE',
+    darkTileSubtext: '#60A5FA',
+    badgeBg: 'bg-blue-50 border-blue-200 dark:bg-blue-950/60 dark:border-blue-800/70',
+    badgeText: 'text-blue-700 dark:text-blue-300',
     dotColor: 'bg-blue-500',
     hex: '#3B82F6',
   },
@@ -69,8 +76,12 @@ export const CATEGORY_META: Record<StorageCategory, CategoryMeta> = {
     tileBorder: '#A7F3D0',
     tileText: '#064E3B',
     tileSubtext: '#059669',
-    badgeBg: 'bg-emerald-50 border-emerald-200',
-    badgeText: 'text-emerald-700',
+    darkTileBg: '#09261E',
+    darkTileBorder: '#047857',
+    darkTileText: '#D1FAE5',
+    darkTileSubtext: '#34D399',
+    badgeBg: 'bg-emerald-50 border-emerald-200 dark:bg-emerald-950/60 dark:border-emerald-800/70',
+    badgeText: 'text-emerald-700 dark:text-emerald-300',
     dotColor: 'bg-emerald-500',
     hex: '#10B981',
   },
@@ -83,8 +94,12 @@ export const CATEGORY_META: Record<StorageCategory, CategoryMeta> = {
     tileBorder: '#DDD6FE',
     tileText: '#4C1D95',
     tileSubtext: '#6D28D9',
-    badgeBg: 'bg-violet-50 border-violet-200',
-    badgeText: 'text-violet-700',
+    darkTileBg: '#1D1438',
+    darkTileBorder: '#5B21B6',
+    darkTileText: '#EDE9FE',
+    darkTileSubtext: '#A78BFA',
+    badgeBg: 'bg-violet-50 border-violet-200 dark:bg-violet-950/60 dark:border-violet-800/70',
+    badgeText: 'text-violet-700 dark:text-violet-300',
     dotColor: 'bg-violet-500',
     hex: '#8B5CF6',
   },
@@ -97,8 +112,12 @@ export const CATEGORY_META: Record<StorageCategory, CategoryMeta> = {
     tileBorder: '#F5D0FE',
     tileText: '#701A75',
     tileSubtext: '#A21CAF',
-    badgeBg: 'bg-fuchsia-50 border-fuchsia-200',
-    badgeText: 'text-fuchsia-700',
+    darkTileBg: '#2A1233',
+    darkTileBorder: '#86198F',
+    darkTileText: '#FAE8FF',
+    darkTileSubtext: '#E879F9',
+    badgeBg: 'bg-fuchsia-50 border-fuchsia-200 dark:bg-fuchsia-950/60 dark:border-fuchsia-800/70',
+    badgeText: 'text-fuchsia-700 dark:text-fuchsia-300',
     dotColor: 'bg-fuchsia-500',
     hex: '#D946EF',
   },
@@ -111,8 +130,12 @@ export const CATEGORY_META: Record<StorageCategory, CategoryMeta> = {
     tileBorder: '#A5F3FC',
     tileText: '#164E63',
     tileSubtext: '#0891B2',
-    badgeBg: 'bg-cyan-50 border-cyan-200',
-    badgeText: 'text-cyan-700',
+    darkTileBg: '#0C2530',
+    darkTileBorder: '#0E7490',
+    darkTileText: '#CFFAFE',
+    darkTileSubtext: '#22D3EE',
+    badgeBg: 'bg-cyan-50 border-cyan-200 dark:bg-cyan-950/60 dark:border-cyan-800/70',
+    badgeText: 'text-cyan-700 dark:text-cyan-300',
     dotColor: 'bg-cyan-500',
     hex: '#06B6D4',
   },
@@ -125,8 +148,12 @@ export const CATEGORY_META: Record<StorageCategory, CategoryMeta> = {
     tileBorder: '#FDE68A',
     tileText: '#78350F',
     tileSubtext: '#B45309',
-    badgeBg: 'bg-amber-50 border-amber-200',
-    badgeText: 'text-amber-700',
+    darkTileBg: '#2A1B0A',
+    darkTileBorder: '#B45309',
+    darkTileText: '#FEF3C7',
+    darkTileSubtext: '#FBBF24',
+    badgeBg: 'bg-amber-50 border-amber-200 dark:bg-amber-950/60 dark:border-amber-800/70',
+    badgeText: 'text-amber-700 dark:text-amber-300',
     dotColor: 'bg-amber-500',
     hex: '#F59E0B',
   },
@@ -139,8 +166,12 @@ export const CATEGORY_META: Record<StorageCategory, CategoryMeta> = {
     tileBorder: '#E2E8F0',
     tileText: '#1E293B',
     tileSubtext: '#64748B',
-    badgeBg: 'bg-slate-100 border-slate-200',
-    badgeText: 'text-slate-700',
+    darkTileBg: '#1E293B',
+    darkTileBorder: '#334155',
+    darkTileText: '#F1F5F9',
+    darkTileSubtext: '#94A3B8',
+    badgeBg: 'bg-slate-100 border-slate-200 dark:bg-slate-800 dark:border-slate-700',
+    badgeText: 'text-slate-700 dark:text-slate-300',
     dotColor: 'bg-slate-500',
     hex: '#64748B',
   },

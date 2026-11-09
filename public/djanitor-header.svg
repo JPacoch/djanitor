@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 68" width="100%" height="68" fill="none">
   <rect x="0.5" y="0.5" width="839" height="67" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
-  <!-- djanitor wordmark -->
-  <text x="24" y="42" fill="#020617" font-family="'Space Grotesk', 'Outfit', 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-size="26" font-weight="900" letter-spacing="-1.2">djanitor</text>
+  <!-- Exact DJANITOR vector glyph outlines rendered directly from Space Grotesk Bold -->
+  <path d="M32.02 42L25.10 42L25.10 39.22L27.31 39.22L27.31 27.98L25.10 27.98L25.10 25.20L32.02 25.20Q35.40 25.20 37.16 26.92Q38.93 28.63 38.93 32.02L38.93 35.18Q38.93 38.57 37.16 40.28Q35.40 42 32.02 42M30.48 28.08L30.48 39.12L32.06 39.12Q33.98 39.12 34.87 38.11Q35.76 37.10 35.76 35.28L35.76 31.92Q35.76 30.07 34.87 29.08Q33.98 28.08 32.06 28.08L30.48 28.08M45.43 42.34Q42.84 42.34 41.32 40.92Q39.79 39.50 39.79 36.96L39.79 35.38L42.96 35.38L42.96 36.96Q42.96 38.09 43.58 38.72Q44.21 39.36 45.34 39.36Q46.39 39.36 46.98 38.74Q47.57 38.11 47.57 36.96L47.57 28.08L44.69 28.08L44.69 25.20L52.66 25.20L52.66 28.08L50.74 28.08L50.74 36.96Q50.74 39.58 49.32 40.96Q47.90 42.34 45.43 42.34M55.49 42L52.22 42L56.64 25.20L62.16 25.20L66.58 42L63.31 42L62.40 38.30L56.40 38.30L55.49 42M59.18 27.19L57.14 35.38L61.66 35.38L59.62 27.19L59.18 27.19M70.75 42L67.63 42L67.63 25.20L73.66 25.20L76.99 39.84L77.42 39.84L77.42 25.20L80.54 25.20L80.54 42L74.52 42L71.18 27.36L70.75 27.36L70.75 42M85.92 42L82.75 42L82.75 25.20L85.92 25.20L85.92 42M95.18 42L92.02 42L92.02 28.08L87.12 28.08L87.12 25.20L100.08 25.20L100.08 28.08L95.18 28.08L95.18 42M107.14 42.34Q103.97 42.34 102.10 40.60Q100.22 38.86 100.22 35.62L100.22 31.58Q100.22 28.34 102.10 26.60Q103.97 24.86 107.14 24.86Q110.30 24.86 112.18 26.60Q114.05 28.34 114.05 31.58L114.05 35.62Q114.05 38.86 112.18 40.60Q110.30 42.34 107.14 42.34M107.14 39.50Q108.91 39.50 109.90 38.47Q110.88 37.44 110.88 35.71L110.88 31.49Q110.88 29.76 109.90 28.73Q108.91 27.70 107.14 27.70Q105.38 27.70 104.39 28.73Q103.39 29.76 103.39 31.49L103.39 35.71Q103.39 37.44 104.39 38.47Q105.38 39.50 107.14 39.50M119.04 42L115.87 42L115.87 25.20L123.17 25.20Q124.75 25.20 125.93 25.75Q127.10 26.30 127.75 27.31Q128.40 28.32 128.40 29.69L128.40 29.98Q128.40 31.49 127.68 32.42Q126.96 33.36 125.90 33.79L125.90 34.22Q126.86 34.27 127.39 34.88Q127.92 35.50 127.92 36.50L127.92 42L124.75 42L124.75 36.96Q124.75 36.38 124.45 36.02Q124.15 35.66 123.46 35.66L119.04 35.66L119.04 42M119.04 28.08L119.04 32.78L122.83 32.78Q123.96 32.78 124.60 32.17Q125.23 31.56 125.23 30.55L125.23 30.31Q125.23 29.30 124.61 28.69Q123.98 28.08 122.83 28.08" fill="#020617"/>
   <!-- Divider -->
-  <line x1="134" y1="24" x2="134" y2="44" stroke="#E2E8F0" stroke-width="1.5"/>
+  <line x1="144" y1="24" x2="144" y2="44" stroke="#E2E8F0" stroke-width="1.5"/>
   <!-- Subtitle -->
-  <text x="148" y="38" fill="#64748B" font-family="'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="500">Local Disk Space Analyser &amp; Safe Cleanup Assistant</text>
+  <text x="158" y="38" fill="#64748B" font-family="'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="500">Local Disk Space Analyser &amp; Safe Cleanup Assistant</text>
 
   <!-- Linux Pill -->
-  <g transform="translate(490, 20)">
+  <g transform="translate(508, 20)">
     <rect x="0" y="0" width="70" height="28" rx="14" fill="#FFFBEB" stroke="#FCD34D"/>
     <rect x="10" y="7" width="13" height="14" rx="2.5" fill="#0F172A" stroke="#F59E0B" stroke-width="1.2"/>
     <path d="M13 11.5L15.5 13.5L13 15.5" stroke="#F59E0B" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -17,7 +17,7 @@
   </g>
 
   <!-- Windows Pill -->
-  <g transform="translate(568, 20)">
+  <g transform="translate(586, 20)">
     <rect x="0" y="0" width="88" height="28" rx="14" fill="#F0F9FF" stroke="#7DD3FC"/>
     <rect x="11" y="7.5" width="5.5" height="5.5" rx="1" fill="#0284C7"/>
     <rect x="18" y="7.5" width="5.5" height="5.5" rx="1" fill="#38BDF8"/>
@@ -27,7 +27,7 @@
   </g>
 
   <!-- macOS Pill -->
-  <g transform="translate(664, 20)">
+  <g transform="translate(682, 20)">
     <rect x="0" y="0" width="76" height="28" rx="14" fill="#0F172A" stroke="#334155"/>
     <path d="M15 12V16M19 12V16M15 12H19M15 16H19M15 12V10.5C15 9.67 14.33 9 13.5 9C12.67 9 12 9.67 12 10.5C12 11.33 12.67 12 13.5 12H15ZM19 12H20.5C21.33 12 22 11.33 22 10.5C22 9.67 21.33 9 20.5 9C19.67 9 19 9.67 19 10.5V12ZM15 16H13.5C12.67 16 12 16.67 12 17.5C12 18.33 12.67 19 13.5 19C14.33 19 15 18.33 15 17.5V16ZM19 16V17.5C19 18.33 19.67 19 20.5 19C21.33 19 22 18.33 22 17.5C22 16.67 21.33 16 20.5 16H19Z" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/>
     <text x="28" y="18" fill="#FFFFFF" font-family="'Inter', -apple-system, sans-serif" font-size="11.5" font-weight="600">macOS</text>

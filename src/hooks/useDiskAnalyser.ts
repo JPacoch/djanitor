@@ -24,6 +24,18 @@ export interface ScopePreset {
 
 const PREF_KEY_VIEW_MODE = 'djanitor_treemap_mode';
 const PREF_KEY_CUSTOM_PRESETS = 'djanitor_custom_presets';
+const PREF_KEY_THEME = 'djanitor_theme';
+
+function loadInitialDarkMode(): boolean {
+  try {
+    const saved = localStorage.getItem(PREF_KEY_THEME);
+    if (saved === 'dark') return true;
+    if (saved === 'light') return false;
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+  } catch {
+    return false;
+  }
+}
 
 function loadSavedCustomPresets(): ScopePreset[] {
   try {
@@ -40,6 +52,7 @@ function loadSavedCustomPresets(): ScopePreset[] {
 }
 
 export function useDiskAnalyser() {
+  const [isDark, setIsDark] = useState<boolean>(() => loadInitialDarkMode());
   const [scanRootInput, setScanRootInput] = useState<string>('');
   const [defaultPresets, setDefaultPresets] = useState<ScopePreset[]>([]);
   const [customPresets, setCustomPresets] = useState<ScopePreset[]>(() =>
@@ -200,6 +213,25 @@ export function useDiskAnalyser() {
       setIsScanning(false);
     }
   }, [stopPolling]);
+
+  // Sync dark mode class on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isDark) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem(PREF_KEY_THEME, isDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage error
+    }
+  }, [isDark]);
+
+  const toggleTheme = useCallback(() => {
+    setIsDark((prev) => !prev);
+  }, []);
 
   // Initial load: fetch filesystem info & trigger real scan
   useEffect(() => {
@@ -412,6 +444,8 @@ export function useDiskAnalyser() {
   );
 
   return {
+    isDark,
+    toggleTheme,
     scanRootInput,
     setScanRootInput,
     presets,

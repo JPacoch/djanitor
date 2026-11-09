@@ -6,8 +6,10 @@ import {
   Clock,
   FolderOpen,
   Loader2,
+  Moon,
   RefreshCw,
   Square,
+  Sun,
   Trash2,
 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
@@ -31,7 +33,7 @@ const OS_BADGE_CONFIG: Record<
   linux: {
     label: 'Linux',
     pillClass:
-      'bg-amber-50/90 text-amber-950 border-amber-300/80 shadow-2xs',
+      'bg-amber-50/90 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 border-amber-300/80 dark:border-amber-800/80 shadow-2xs',
     dotClass: 'bg-amber-500',
     renderEmblem: () => (
       <svg
@@ -69,7 +71,7 @@ const OS_BADGE_CONFIG: Record<
   win32: {
     label: 'Windows',
     pillClass:
-      'bg-sky-50/90 text-sky-950 border-sky-300/80 shadow-2xs',
+      'bg-sky-50/90 dark:bg-sky-950/60 text-sky-950 dark:text-sky-200 border-sky-300/80 dark:border-sky-800/80 shadow-2xs',
     dotClass: 'bg-sky-500',
     renderEmblem: () => (
       <svg
@@ -89,7 +91,7 @@ const OS_BADGE_CONFIG: Record<
   darwin: {
     label: 'macOS',
     pillClass:
-      'bg-slate-900 text-white border-slate-700 shadow-2xs',
+      'bg-slate-900 dark:bg-slate-800 text-white border-slate-700 shadow-2xs',
     dotClass: 'bg-emerald-400',
     renderEmblem: () => (
       <svg
@@ -112,6 +114,8 @@ const OS_BADGE_CONFIG: Record<
 
 export const Dashboard: React.FC = () => {
   const {
+    isDark,
+    toggleTheme,
     scanRootInput,
     setScanRootInput,
     presets,
@@ -177,19 +181,19 @@ export const Dashboard: React.FC = () => {
   const activeOsMeta = OS_BADGE_CONFIG[detectedOs] || OS_BADGE_CONFIG.linux;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B0F19] text-slate-900 dark:text-slate-100 flex flex-col transition-colors">
       {/* Top Product Header */}
-      <header className="bg-white border-b border-slate-200/90 sticky top-0 z-30 shadow-2xs">
+      <header className="bg-white dark:bg-[#111827] border-b border-slate-200/90 dark:border-slate-800 sticky top-0 z-30 shadow-2xs transition-colors">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
-          {/* Left: Pure Wordmark Typography + Subtitle + Detected System OS Pill */}
+          {/* Left: Pure Uppercase Wordmark Typography + Subtitle + Detected System OS Pill */}
           <div className="flex flex-wrap items-baseline sm:items-center gap-3">
-            <span className="font-brand text-2xl font-black tracking-tighter text-slate-950 select-none leading-none">
-              djanitor
+            <span className="font-brand text-2xl font-black uppercase tracking-tight text-slate-950 dark:text-white select-none leading-none">
+              DJANITOR
             </span>
 
-            <span className="hidden sm:inline-block h-4 w-px bg-slate-200" />
+            <span className="hidden sm:inline-block h-4 w-px bg-slate-200 dark:bg-slate-700" />
 
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Local Disk Space Analyser &amp; Safe Cleanup Assistant
             </p>
 
@@ -204,38 +208,38 @@ export const Dashboard: React.FC = () => {
               </span>
 
               {scanResult && (
-                <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200/80 tabular-nums">
-                  <Clock className="w-3 h-3 text-slate-400" />
+                <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 tabular-nums">
+                  <Clock className="w-3 h-3 text-slate-400 dark:text-slate-500" />
                   {(scanResult.durationMs / 1000).toFixed(1)}s
                 </span>
               )}
             </div>
           </div>
 
-          {/* Right Controls: Scope Preset Dropdown + Path Input + Save/Delete Preset + Scan Action */}
+          {/* Right Controls: Scope Preset Dropdown + Path Input + Scan Action + Dark Mode Switch */}
           <div className="flex flex-wrap items-center gap-2">
             <div
               ref={scopeDropdownRef}
-              className="relative flex items-center bg-slate-50 border border-slate-200/90 rounded-lg p-0.5 focus-within:border-slate-400 focus-within:bg-white transition-colors"
+              className="relative flex items-center bg-slate-50 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 rounded-lg p-0.5 focus-within:border-slate-400 dark:focus-within:border-slate-500 focus-within:bg-white dark:focus-within:bg-slate-900 transition-colors"
             >
               {/* Custom Scope Dropdown Trigger */}
               <button
                 type="button"
                 onClick={() => setScopeMenuOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 pl-2.5 pr-2 py-1 text-xs font-semibold text-slate-700 hover:text-slate-950 border-r border-slate-200 cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1.5 pl-2.5 pr-2 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white border-r border-slate-200 dark:border-slate-700 cursor-pointer shrink-0"
               >
                 <span>
                   {matchedPreset
                     ? matchedPreset.label.split(' (')[0]
                     : 'Scope'}
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
               </button>
 
               {/* Scope Presets Dropdown Menu */}
               {scopeMenuOpen && (
-                <div className="absolute left-0 top-full mt-1.5 w-80 bg-white border border-slate-200 rounded-xl shadow-lg z-40 py-1.5 text-xs overflow-hidden">
-                  <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="absolute left-0 top-full mt-1.5 w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg z-40 py-1.5 text-xs overflow-hidden">
+                  <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     Default Scopes
                   </div>
                   {presets
@@ -251,17 +255,19 @@ export const Dashboard: React.FC = () => {
                             setScopeMenuOpen(false);
                             startScan({ rootPath: preset.path });
                           }}
-                          className={`w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer ${
-                            isCurrent ? 'bg-slate-50 font-semibold text-slate-900' : 'text-slate-700'
+                          className={`w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer ${
+                            isCurrent
+                              ? 'bg-slate-50 dark:bg-slate-800/80 font-semibold text-slate-900 dark:text-white'
+                              : 'text-slate-700 dark:text-slate-300'
                           }`}
                         >
                           <div className="min-w-0">
                             <div className="truncate">{preset.label}</div>
-                            <div className="text-[10px] font-mono text-slate-400 truncate">
+                            <div className="text-[10px] font-mono text-slate-400 dark:text-slate-500 truncate">
                               {preset.path}
                             </div>
                           </div>
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0">
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 shrink-0">
                             Default
                           </span>
                         </button>
@@ -269,16 +275,16 @@ export const Dashboard: React.FC = () => {
                     })}
 
                   {/* User Saved Custom Scopes */}
-                  <div className="mt-1 pt-1 border-t border-slate-100">
+                  <div className="mt-1 pt-1 border-t border-slate-100 dark:border-slate-800">
                     <div className="px-3 py-1 flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                         Saved Presets
                       </span>
                       {canSaveCurrentAsPreset && (
                         <button
                           type="button"
                           onClick={() => saveCustomPreset(scanRootInput)}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 cursor-pointer"
                         >
                           <BookmarkPlus className="w-3 h-3" />
                           Save current path
@@ -287,7 +293,7 @@ export const Dashboard: React.FC = () => {
                     </div>
 
                     {presets.filter((p) => p.isCustom).length === 0 ? (
-                      <div className="px-3 py-2 text-[11px] text-slate-400">
+                      <div className="px-3 py-2 text-[11px] text-slate-400 dark:text-slate-500">
                         Type any path in the input and click <strong>Save</strong> to add a custom preset.
                       </div>
                     ) : (
@@ -298,8 +304,8 @@ export const Dashboard: React.FC = () => {
                           return (
                             <div
                               key={preset.path}
-                              className={`px-3 py-1.5 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors ${
-                                isCurrent ? 'bg-emerald-50/40' : ''
+                              className={`px-3 py-1.5 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors ${
+                                isCurrent ? 'bg-emerald-50/40 dark:bg-emerald-950/30' : ''
                               }`}
                             >
                               <button
@@ -311,10 +317,10 @@ export const Dashboard: React.FC = () => {
                                 }}
                                 className="flex-1 min-w-0 text-left cursor-pointer"
                               >
-                                <div className="font-medium text-slate-800 truncate">
+                                <div className="font-medium text-slate-800 dark:text-slate-200 truncate">
                                   {preset.label.split(' (')[0]}
                                 </div>
-                                <div className="text-[10px] font-mono text-slate-400 truncate">
+                                <div className="text-[10px] font-mono text-slate-400 dark:text-slate-500 truncate">
                                   {preset.path}
                                 </div>
                               </button>
@@ -325,7 +331,7 @@ export const Dashboard: React.FC = () => {
                                   deleteCustomPreset(preset.path);
                                 }}
                                 title="Delete saved preset"
-                                className="p-1.5 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
+                                className="p-1.5 rounded-md text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors cursor-pointer shrink-0"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -339,7 +345,7 @@ export const Dashboard: React.FC = () => {
 
               {/* Path Input */}
               <div className="relative flex items-center">
-                <FolderOpen className="w-3.5 h-3.5 text-slate-400 ml-2.5 pointer-events-none shrink-0" />
+                <FolderOpen className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 ml-2.5 pointer-events-none shrink-0" />
                 <input
                   type="text"
                   value={scanRootInput}
@@ -351,7 +357,7 @@ export const Dashboard: React.FC = () => {
                   }}
                   placeholder="/home/user"
                   aria-label="Directory path to scan"
-                  className="w-44 sm:w-60 pl-2 pr-2 py-1 text-xs font-mono bg-transparent text-slate-800 focus:outline-none"
+                  className="w-44 sm:w-60 pl-2 pr-2 py-1 text-xs font-mono bg-transparent text-slate-800 dark:text-slate-100 focus:outline-none"
                 />
 
                 {/* Inline Save / Delete Preset Action inside Path Bar */}
@@ -360,7 +366,7 @@ export const Dashboard: React.FC = () => {
                     type="button"
                     onClick={() => saveCustomPreset(scanRootInput)}
                     title="Save this path as a scope preset"
-                    className="mr-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer shrink-0"
+                    className="mr-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 transition-colors cursor-pointer shrink-0"
                   >
                     <BookmarkPlus className="w-3 h-3" />
                     Save
@@ -372,7 +378,7 @@ export const Dashboard: React.FC = () => {
                     type="button"
                     onClick={() => deleteCustomPreset(matchedPreset.path)}
                     title="Delete this saved preset"
-                    className="mr-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 border border-slate-200 transition-colors cursor-pointer shrink-0"
+                    className="mr-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-red-50 dark:hover:bg-red-950/60 hover:text-red-600 dark:hover:text-red-400 hover:border-red-200 dark:hover:border-red-800 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer shrink-0"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -381,7 +387,7 @@ export const Dashboard: React.FC = () => {
                 {!canSaveCurrentAsPreset && !canDeleteCurrentPreset && matchedPreset && (
                   <span
                     title="Default preset"
-                    className="mr-2 text-slate-300 pointer-events-none"
+                    className="mr-2 text-slate-300 dark:text-slate-600 pointer-events-none"
                   >
                     <BookmarkCheck className="w-3.5 h-3.5" />
                   </span>
@@ -393,7 +399,7 @@ export const Dashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={cancelScan}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/60 transition-colors cursor-pointer"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
                 Cancel Scan
@@ -402,18 +408,33 @@ export const Dashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => startScan({ rootPath: scanRootInput })}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-2xs transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 text-white shadow-2xs transition-colors cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 Scan Filesystem
               </button>
             )}
+
+            {/* Theme Switch Button (Light / Dark Mode) */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200/90 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer shrink-0"
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4 text-amber-400" />
+              ) : (
+                <Moon className="w-4 h-4 text-slate-600" />
+              )}
+            </button>
           </div>
         </div>
 
         {/* Live Scan Progress Indicator Bar */}
         {isScanning && (
-          <div className="bg-slate-900 text-white px-4 sm:px-6 py-2 text-xs border-t border-slate-800">
+          <div className="bg-slate-900 dark:bg-slate-950 text-white px-4 sm:px-6 py-2 text-xs border-t border-slate-800">
             <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400 shrink-0" />
@@ -443,9 +464,9 @@ export const Dashboard: React.FC = () => {
       <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
         {/* Error Banner */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center justify-between gap-3 text-xs text-red-800">
+          <div className="bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-xl p-4 flex items-center justify-between gap-3 text-xs text-red-800 dark:text-red-200">
             <div className="flex items-center gap-2.5">
-              <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
               <span>
                 <strong>Scan error:</strong> {error}
               </span>
@@ -453,7 +474,7 @@ export const Dashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => startScan()}
-              className="px-3 py-1 rounded-lg bg-white border border-red-200 text-red-700 font-medium hover:bg-red-100 transition-colors"
+              className="px-3 py-1 rounded-lg bg-white dark:bg-slate-900 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 font-medium hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
             >
               Retry
             </button>
@@ -486,6 +507,7 @@ export const Dashboard: React.FC = () => {
                 activeNode={activeNode}
                 breadcrumbs={breadcrumbs}
                 homeDir={scanResult.homeDir}
+                isDark={isDark}
                 colorMode={colorMode}
                 onColorModeChange={handleColorModeChange}
                 categoryFilter={categoryFilter}
@@ -518,12 +540,12 @@ export const Dashboard: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="bg-white border border-slate-200/80 rounded-xl p-16 text-center">
-            <Loader2 className="w-7 h-7 animate-spin text-slate-400 mx-auto mb-3" />
-            <h3 className="text-sm font-semibold text-slate-800">
+          <div className="bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 rounded-xl p-16 text-center">
+            <Loader2 className="w-7 h-7 animate-spin text-slate-400 dark:text-slate-500 mx-auto mb-3" />
+            <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
               djanitor is indexing local storage...
             </h3>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               Calculating directory sizes and identifying safe cleanup candidates.
             </p>
           </div>

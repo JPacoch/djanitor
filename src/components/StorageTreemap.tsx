@@ -15,6 +15,7 @@ import { CATEGORY_META, formatBytes, formatNumber, shortenHomePath } from '../ut
 interface StorageTreemapProps {
   node: FileTreeNode;
   homeDir: string;
+  isDark?: boolean;
   colorMode: TreemapColorMode;
   selectedRecommendationIds: Set<string>;
   highlightedPath: string | null;
@@ -44,6 +45,7 @@ interface ComputedTile {
 export const StorageTreemap: React.FC<StorageTreemapProps> = ({
   node,
   homeDir,
+  isDark = false,
   colorMode,
   selectedRecommendationIds,
   highlightedPath,
@@ -199,30 +201,64 @@ export const StorageTreemap: React.FC<StorageTreemapProps> = ({
     if (colorMode === 'cleanup') {
       const safety: SafetyLevel | undefined = item.safetyLevel;
       if (safety === 'safe') {
-        return {
-          bg: isSelected ? '#D1FAE5' : '#ECFDF5',
-          border: isSelected ? '#059669' : '#6EE7B7',
-          text: '#064E3B',
-          subtext: '#047857',
-        };
+        return isDark
+          ? {
+              bg: isSelected ? '#064E3B' : '#09261E',
+              border: isSelected ? '#10B981' : '#047857',
+              text: '#ECFDF5',
+              subtext: '#34D399',
+            }
+          : {
+              bg: isSelected ? '#D1FAE5' : '#ECFDF5',
+              border: isSelected ? '#059669' : '#6EE7B7',
+              text: '#064E3B',
+              subtext: '#047857',
+            };
       }
       if (safety === 'review') {
-        return {
-          bg: isSelected ? '#FEF3C7' : '#FFFBEB',
-          border: isSelected ? '#D97706' : '#FCD34D',
-          text: '#78350F',
-          subtext: '#B45309',
-        };
+        return isDark
+          ? {
+              bg: isSelected ? '#451A03' : '#2A1B0A',
+              border: isSelected ? '#F59E0B' : '#B45309',
+              text: '#FFFBEB',
+              subtext: '#FBBF24',
+            }
+          : {
+              bg: isSelected ? '#FEF3C7' : '#FFFBEB',
+              border: isSelected ? '#D97706' : '#FCD34D',
+              text: '#78350F',
+              subtext: '#B45309',
+            };
       }
-      return {
-        bg: '#F8FAFC',
-        border: '#E2E8F0',
-        text: '#334155',
-        subtext: '#64748B',
-      };
+      return isDark
+        ? {
+            bg: '#1E293B',
+            border: '#334155',
+            text: '#E2E8F0',
+            subtext: '#94A3B8',
+          }
+        : {
+            bg: '#F8FAFC',
+            border: '#E2E8F0',
+            text: '#334155',
+            subtext: '#64748B',
+          };
     }
 
     const meta = CATEGORY_META[item.category] || CATEGORY_META.system_apps;
+    if (isDark) {
+      return {
+        bg: meta.darkTileBg,
+        border: isHighlighted
+          ? '#3B82F6'
+          : isSelected
+          ? '#10B981'
+          : meta.darkTileBorder,
+        text: meta.darkTileText,
+        subtext: meta.darkTileSubtext,
+      };
+    }
+
     return {
       bg: meta.tileBg,
       border: isHighlighted ? '#2563EB' : isSelected ? '#059669' : meta.tileBorder,
@@ -235,13 +271,13 @@ export const StorageTreemap: React.FC<StorageTreemapProps> = ({
     return (
       <div
         ref={containerRef}
-        className="w-full h-[440px] bg-slate-50/70 border border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center text-slate-400 p-6 text-center"
+        className="w-full h-[440px] bg-slate-50/70 dark:bg-slate-900/50 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl flex flex-col items-center justify-center text-slate-400 p-6 text-center"
       >
-        <Folder className="w-8 h-8 mb-2 text-slate-300" />
-        <p className="text-sm font-medium text-slate-600">
+        <Folder className="w-8 h-8 mb-2 text-slate-300 dark:text-slate-600" />
+        <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
           No items match the current view in this directory
         </p>
-        <p className="text-xs text-slate-400 mt-1">
+        <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
           Try clearing the category filter or navigating up to the parent directory.
         </p>
       </div>
@@ -251,7 +287,7 @@ export const StorageTreemap: React.FC<StorageTreemapProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-[460px] bg-slate-100/70 border border-slate-200/80 rounded-xl overflow-hidden select-none"
+      className="relative w-full h-[460px] bg-slate-100/70 dark:bg-slate-950/80 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden select-none"
       onMouseLeave={() => setHoveredTile(null)}
     >
       {tiles.map((tile) => {
