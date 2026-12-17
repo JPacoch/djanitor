@@ -4,7 +4,7 @@ import { startApiServer } from './app';
 async function main() {
   const apiPort = Number(process.env.API_PORT || 3001);
   const apiServer = startApiServer(apiPort);
-  console.log(`✓ Backend filesystem & scan API listening on http://localhost:${apiServer.port}`);
+  console.log(`API listening on http://localhost:${apiServer.port}`);
 
   const vite = await createServer({
     configFile: 'vite.config.ts',
@@ -20,11 +20,11 @@ async function main() {
   });
 
   await vite.listen();
-  console.log('✓ djanitor — Disk Space Analyser & Cleanup Assistant ready:');
+  console.log('djanitor ready:');
   vite.printUrls();
 }
 
 main().catch((err) => {
-  console.error('Failed to start development environment:', err);
+  console.error('Failed to start dev server:', err);
   process.exit(1);
 });

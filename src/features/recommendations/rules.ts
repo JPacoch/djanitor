@@ -2,8 +2,8 @@ import type { SafetyLevel, StorageCategory } from '../../types';
 
 export interface RecommendationRuleContext {
   fullPath: string;
-  normalizedPath: string; // forward-slash normalized
-  relativeToHome: string; // e.g. ".bun/install/cache" or "projects/app/node_modules"
+  normalizedPath: string;
+  relativeToHome: string;
   name: string;
   size: number;
   lastModified?: number;
@@ -26,9 +26,6 @@ export interface RecommendationRule {
 }
 
 export const RECOMMENDATION_RULES: RecommendationRule[] = [
-  // ==========================================
-  // SAFE TO REMOVE — Package & Tool Caches
-  // ==========================================
   {
     id: 'npm-cache',
     title: 'npm package cache',
@@ -38,32 +35,32 @@ export const RECOMMENDATION_RULES: RecommendationRule[] = [
       ctx.relativeToHome === '.npm' ||
       ctx.relativeToHome === 'AppData/Local/npm-cache' ||
       ctx.normalizedPath.endsWith('/.npm/_cacache'),
-    reason: 'Stores downloaded npm tarballs and HTTP metadata from previous package installations.',
-    description: 'Global npm download cache directory (~/.npm).',
-    cleanupImpact: 'Completely safe to remove. npm will automatically re-fetch packages when needed.',
+    reason: 'Cached tarballs and registry metadata from past npm installs.',
+    description: 'Global npm download cache (~/.npm).',
+    cleanupImpact: 'Safe to delete. npm downloads packages again when needed.',
     cleanupMethod: 'remove_dir',
     nativeCommand: 'npm cache clean --force',
     stopDescendingOnMatch: true,
   },
   {
     id: 'bun-install-cache',
-    title: 'Bun package install cache',
+    title: 'Bun package cache',
     category: 'package_caches',
     safetyLevel: 'safe',
     matches: (ctx) =>
       ctx.relativeToHome === '.bun/install/cache' ||
       ctx.normalizedPath.endsWith('/.bun/install/cache'),
-    reason: 'Global unpacked package cache maintained by Bun for fast installs across projects.',
-    description: 'Bun global package cache (~/.bun/install/cache).',
-    cleanupImpact: 'Safe to remove. Bun will re-download registry manifests and tarballs on next install.',
+    reason: 'Unpacked packages cached by Bun to speed up installs.',
+    description: 'Global Bun package cache (~/.bun/install/cache).',
+    cleanupImpact: 'Safe to delete. Bun re-downloads packages on the next install.',
     cleanupMethod: 'remove_dir',
     nativeCommand: 'bun pm cache rm',
-    sharedWarning: 'Shared across Bun projects on this machine; hard-linked files in existing node_modules remain intact.',
+    sharedWarning: 'Shared across Bun projects; hard-linked files already in node_modules stay intact.',
     stopDescendingOnMatch: true,
   },
   {
     id: 'uv-cache',
-    title: 'uv Python package cache',
+    title: 'uv Python cache',
     category: 'package_caches',
     safetyLevel: 'safe',
     matches: (ctx) =>
@@ -71,16 +68,16 @@ export const RECOMMENDATION_RULES: RecommendationRule[] = [
       ctx.relativeToHome === 'Library/Caches/uv' ||
       ctx.relativeToHome === 'AppData/Local/uv/cache' ||
       ctx.normalizedPath.endsWith('/.cache/uv'),
-    reason: 'Contains cached Python wheels, source distributions, and HTTP metadata managed by uv.',
-    description: 'uv Astral Python resolver and wheel cache (~/.cache/uv).',
-    cleanupImpact: 'Safe to remove. Cached wheels will be re-downloaded on future virtual environment builds.',
+    reason: 'Cached Python wheels, source archives, and HTTP metadata from uv.',
+    description: 'uv package and wheel cache (~/.cache/uv).',
+    cleanupImpact: 'Safe to delete. uv fetches wheels again when creating environments.',
     cleanupMethod: 'remove_dir',
     nativeCommand: 'uv cache clean',
     stopDescendingOnMatch: true,
   },
   {
     id: 'pip-cache',
-    title: 'pip wheel & HTTP cache',
+    title: 'pip wheel cache',
     category: 'package_caches',
     safetyLevel: 'safe',
     matches: (ctx) =>
@@ -88,74 +85,74 @@ export const RECOMMENDATION_RULES: RecommendationRule[] = [
       ctx.relativeToHome === 'Library/Caches/pip' ||
       ctx.relativeToHome === 'AppData/Local/pip/Cache' ||
       ctx.normalizedPath.endsWith('/.cache/pip'),
-    reason: 'Contains downloaded wheel archives and HTTP response cache from Python pip.',
-    description: 'Standard Python pip download cache (~/.cache/pip).',
-    cleanupImpact: 'Safe to delete. Does not affect installed Python packages or virtual environments.',
+    reason: 'Downloaded wheels and HTTP responses cached by pip.',
+    description: 'Python pip download cache (~/.cache/pip).',
+    cleanupImpact: 'Safe to delete. Existing Python environments are unaffected.',
     cleanupMethod: 'remove_dir',
     nativeCommand: 'pip cache purge',
     stopDescendingOnMatch: true,
   },
   {
     id: 'gradle-cache',
-    title: 'Gradle build & wrapper caches',
+    title: 'Gradle build cache',
     category: 'package_caches',
     safetyLevel: 'safe',
     matches: (ctx) =>
       ctx.relativeToHome === '.gradle/caches' ||
       ctx.normalizedPath.endsWith('/.gradle/caches'),
-    reason: 'Holds downloaded Maven/Gradle artifacts, transformed jars, and build script caches.',
-    description: 'Gradle global dependency and build cache (~/.gradle/caches).',
-    cleanupImpact: 'Safe to remove when no Gradle daemon is actively building. Next build will re-download required dependencies.',
+    reason: 'Downloaded Maven/Gradle jars, transforms, and build caches.',
+    description: 'Global Gradle dependency cache (~/.gradle/caches).',
+    cleanupImpact: 'Safe to delete when Gradle is idle. The next build re-downloads dependencies.',
     cleanupMethod: 'remove_dir',
     stopDescendingOnMatch: true,
   },
   {
     id: 'cargo-registry-cache',
-    title: 'Cargo crate registry cache',
+    title: 'Cargo crate cache',
     category: 'package_caches',
     safetyLevel: 'safe',
     matches: (ctx) =>
       ctx.relativeToHome === '.cargo/registry/cache' ||
       ctx.normalizedPath.endsWith('/.cargo/registry/cache'),
-    reason: 'Compressed .crate archives downloaded from crates.io by Rust Cargo.',
+    reason: 'Compressed .crate archives downloaded from crates.io.',
     description: 'Rust Cargo registry archive cache (~/.cargo/registry/cache).',
-    cleanupImpact: 'Safe to remove without affecting installed Rust toolchains or cargo binaries.',
+    cleanupImpact: 'Safe to delete. Installed Rust toolchains and binaries stay untouched.',
     cleanupMethod: 'remove_dir',
     stopDescendingOnMatch: true,
   },
   {
     id: 'puppeteer-cache',
-    title: 'Puppeteer browser binaries cache',
+    title: 'Headless browser cache',
     category: 'package_caches',
     safetyLevel: 'safe',
     matches: (ctx) =>
       ctx.relativeToHome === '.cache/puppeteer' ||
       ctx.normalizedPath.endsWith('/.cache/puppeteer') ||
       ctx.relativeToHome === '.cache/ms-playwright',
-    reason: 'Contains headless Chromium/Firefox browser binaries downloaded for automation/testing.',
+    reason: 'Headless browser binaries downloaded by Puppeteer or Playwright.',
     description: 'Browser automation binary cache (Puppeteer / Playwright).',
-    cleanupImpact: 'Safe to remove if not actively running E2E tests; run npx puppeteer browsers install to restore.',
+    cleanupImpact: 'Safe to delete if you are not running browser tests; reinstall with the tool CLI.',
     cleanupMethod: 'remove_dir',
     stopDescendingOnMatch: true,
   },
   {
     id: 'typescript-cache',
-    title: 'TypeScript & language server cache',
+    title: 'TypeScript cache',
     category: 'package_caches',
     safetyLevel: 'safe',
     matches: (ctx) =>
       ctx.relativeToHome === '.cache/typescript' ||
       ctx.relativeToHome === 'Library/Caches/typescript' ||
       ctx.normalizedPath.endsWith('/.cache/typescript'),
-    reason: 'Temporary automatic type acquisition (ATA) and language server caches created by TypeScript.',
-    description: 'TypeScript global language service cache (~/.cache/typescript).',
-    cleanupImpact: 'Safe to delete; IDE language servers regenerate typings automatically.',
+    reason: 'Automatic type acquisition and language server caches from TypeScript.',
+    description: 'TypeScript language server cache (~/.cache/typescript).',
+    cleanupImpact: 'Safe to delete. Editors regenerate these typings automatically.',
     cleanupMethod: 'remove_dir',
     stopDescendingOnMatch: true,
   },
   {
     id: 'devtools-misc-cache',
-    title: (ctx) => `Developer tool cache (${ctx.name})`,
+    title: (ctx) => `Tool cache (${ctx.name})`,
     category: 'package_caches',
     safetyLevel: 'safe',
     matches: (ctx) =>
@@ -168,53 +165,39 @@ export const RECOMMENDATION_RULES: RecommendationRule[] = [
         '.cache/go-build',
         '.cache/eslint',
       ].includes(ctx.relativeToHome),
-    reason: (ctx) =>
-      `Cached parser binaries, telemetry, or transient artifacts stored under ~/.cache/${ctx.name}.`,
-    description: 'Developer CLI & IDE auxiliary cache directory under ~/.cache.',
-    cleanupImpact: 'Safe to remove. Re-created automatically when the tool next runs.',
+    reason: (ctx) => `Temporary tool cache stored in ~/.cache/${ctx.name}.`,
+    description: 'Developer tool cache under ~/.cache.',
+    cleanupImpact: 'Safe to delete. Recreated automatically the next time the tool runs.',
     cleanupMethod: 'remove_dir',
     stopDescendingOnMatch: true,
   },
-
-  // ==========================================
-  // SAFE TO REMOVE — Project Build Outputs
-  // ==========================================
   {
     id: 'nextjs-build',
-    title: (ctx) => {
-      const parent = getProjectName(ctx.normalizedPath);
-      return `Next.js build output (${parent})`;
-    },
+    title: (ctx) => `Next.js build (${getProjectName(ctx.normalizedPath)})`,
     category: 'code_projects',
     safetyLevel: 'safe',
     matches: (ctx) => ctx.name === '.next' && !ctx.normalizedPath.includes('/node_modules/'),
-    reason: 'Generated Next.js compilation bundles, webpack/turbopack cache, and static build artifacts.',
-    description: 'Project-level .next build output directory.',
-    cleanupImpact: 'Safe to remove. Source code is untouched; regenerate anytime with next build or next dev.',
+    reason: 'Compiled Next.js bundles and build cache.',
+    description: 'Project .next build folder.',
+    cleanupImpact: 'Safe to delete. Recreated on the next `next dev` or `next build`.',
     cleanupMethod: 'remove_dir',
     stopDescendingOnMatch: true,
   },
   {
     id: 'turbo-build',
-    title: (ctx) => {
-      const parent = getProjectName(ctx.normalizedPath);
-      return `Turbo build cache (${parent})`;
-    },
+    title: (ctx) => `Turborepo cache (${getProjectName(ctx.normalizedPath)})`,
     category: 'code_projects',
     safetyLevel: 'safe',
     matches: (ctx) => ctx.name === '.turbo' && !ctx.normalizedPath.includes('/node_modules/'),
-    reason: 'Local Turborepo task execution logs and cached build outputs.',
-    description: 'Project-level .turbo cache directory.',
-    cleanupImpact: 'Safe to remove. Only affects local task replay speed on the next build.',
+    reason: 'Local Turborepo task logs and cached outputs.',
+    description: 'Project .turbo cache folder.',
+    cleanupImpact: 'Safe to delete. Only slows down the next local build replay.',
     cleanupMethod: 'remove_dir',
     stopDescendingOnMatch: true,
   },
   {
     id: 'project-dist-build',
-    title: (ctx) => {
-      const parent = getProjectName(ctx.normalizedPath);
-      return `Build artifacts: ${ctx.name}/ (${parent})`;
-    },
+    title: (ctx) => `Build output: ${ctx.name}/ (${getProjectName(ctx.normalizedPath)})`,
     category: 'code_projects',
     safetyLevel: 'safe',
     matches: (ctx) =>
@@ -222,30 +205,26 @@ export const RECOMMENDATION_RULES: RecommendationRule[] = [
       !ctx.normalizedPath.includes('/node_modules/') &&
       !ctx.normalizedPath.includes('/.bun/') &&
       !ctx.normalizedPath.includes('/.cache/') &&
-      ctx.size >= 16 * 1024, // >= 16 KB
+      ctx.size >= 16 * 1024,
     reason: (ctx) =>
-      `Compiled bundle output directory (${ctx.name}/) inside project "${getProjectName(ctx.normalizedPath)}".`,
-    description: 'Compiled project distribution/build output folder.',
-    cleanupImpact: 'Safe to remove for source-controlled projects; rebuild via bun run build / npm run build.',
+      `Compiled output directory (${ctx.name}/) inside ${getProjectName(ctx.normalizedPath)}.`,
+    description: 'Compiled build output folder.',
+    cleanupImpact: 'Safe to delete if the project can be rebuilt from source.',
     cleanupMethod: 'remove_dir',
     stopDescendingOnMatch: true,
   },
-
-  // ==========================================
-  // REVIEW FIRST — Shared Stores, SDKs, Models, Dependencies
-  // ==========================================
   {
     id: 'pnpm-store',
-    title: 'pnpm content-addressable store',
+    title: 'pnpm package store',
     category: 'package_caches',
     safetyLevel: 'review',
     matches: (ctx) =>
       ctx.relativeToHome === '.pnpm-store' ||
       ctx.relativeToHome === '.local/share/pnpm/store' ||
       ctx.normalizedPath.endsWith('/.pnpm-store'),
-    reason: 'Centralized content-addressable store hard-linked into pnpm project node_modules.',
+    reason: 'Content-addressable store hard-linked into pnpm node_modules folders.',
     description: 'Global pnpm store (~/.pnpm-store).',
-    cleanupImpact: 'Prefer running `pnpm store prune` to remove only unreferenced packages rather than deleting active hard-links.',
+    cleanupImpact: 'Prefer `pnpm store prune` to remove only unreferenced packages.',
     cleanupMethod: 'remove_dir',
     nativeCommand: 'pnpm store prune',
     sharedWarning: 'Shared across all pnpm projects on this machine.',
@@ -253,69 +232,60 @@ export const RECOMMENDATION_RULES: RecommendationRule[] = [
   },
   {
     id: 'node-modules',
-    title: (ctx) => {
-      const parent = getProjectName(ctx.normalizedPath);
-      return `node_modules (${parent})`;
-    },
+    title: (ctx) => `node_modules (${getProjectName(ctx.normalizedPath)})`,
     category: 'code_projects',
     safetyLevel: 'review',
     matches: (ctx) => {
       if (ctx.name !== 'node_modules') return false;
-      // Only match top-level project node_modules, not nested node_modules/foo/node_modules
-      const parts = ctx.normalizedPath.split('/');
-      const nmCount = parts.filter((p) => p === 'node_modules').length;
-      return nmCount === 1;
+      return ctx.normalizedPath.split('/').filter((p) => p === 'node_modules').length === 1;
     },
     reason: (ctx) => {
       const isCurrentWorkspace =
         ctx.activeWorkspacePath &&
         ctx.normalizedPath.startsWith(ctx.activeWorkspacePath.replace(/\\/g, '/'));
       if (isCurrentWorkspace) {
-        return 'Installed dependencies for the currently active workspace project. Review before removing.';
+        return 'Dependencies for the active workspace project. Check before removing.';
       }
-      return `Project dependency directory in "${getProjectName(ctx.normalizedPath)}". Can consume significant space across inactive projects.`;
+      return `Installed JavaScript dependencies in ${getProjectName(ctx.normalizedPath)}.`;
     },
-    description: 'Local JavaScript/TypeScript project dependencies (node_modules).',
-    cleanupImpact: 'Requires running `bun install` or `npm install` in the project before developing again.',
+    description: 'Project dependencies (node_modules).',
+    cleanupImpact: 'Run `bun install` or `npm install` in the project to restore.',
     cleanupMethod: 'remove_dir',
     stopDescendingOnMatch: true,
   },
   {
     id: 'rust-target',
-    title: (ctx) => {
-      const parent = getProjectName(ctx.normalizedPath);
-      return `Rust / Cargo target output (${parent})`;
-    },
+    title: (ctx) => `Cargo target (${getProjectName(ctx.normalizedPath)})`,
     category: 'code_projects',
     safetyLevel: 'review',
     matches: (ctx) =>
       ctx.name === 'target' &&
       !ctx.normalizedPath.includes('/node_modules/') &&
       ctx.size >= 5 * 1024 * 1024,
-    reason: 'Contains incremental Rust/Java compilation artifacts and debug binaries which often grow to several gigabytes.',
-    description: 'Project target/ incremental build artifacts directory.',
-    cleanupImpact: 'Safe if no build is running, though next `cargo build` will recompile crates from scratch.',
+    reason: 'Incremental Rust or Java build artifacts and debug binaries.',
+    description: 'Project target/ build folder.',
+    cleanupImpact: 'Safe when no build is running. Next `cargo build` will recompile crates.',
     cleanupMethod: 'remove_dir',
     nativeCommand: 'cargo clean',
     stopDescendingOnMatch: true,
   },
   {
     id: 'ollama-models',
-    title: 'Ollama local LLM weights',
+    title: 'Ollama model weights',
     category: 'ai_models',
     safetyLevel: 'review',
     matches: (ctx) =>
       ctx.relativeToHome === '.ollama/models' ||
       ctx.normalizedPath.endsWith('/.ollama/models'),
-    reason: 'Stores multi-gigabyte quantized GGUF model blobs and manifests for local Ollama inference.',
-    description: 'Local Ollama AI model repository (~/.ollama/models).',
-    cleanupImpact: 'Deleting removes downloaded local LLMs; re-downloading requires significant bandwidth (`ollama pull`).',
+    reason: 'Local quantized GGUF model files and manifests for Ollama.',
+    description: 'Local Ollama model storage (~/.ollama/models).',
+    cleanupImpact: 'Deletes downloaded models; restoring requires running `ollama pull` again.',
     cleanupMethod: 'remove_dir',
     stopDescendingOnMatch: true,
   },
   {
     id: 'huggingface-cache',
-    title: 'Hugging Face / PyTorch model cache',
+    title: 'Hugging Face / PyTorch cache',
     category: 'ai_models',
     safetyLevel: 'review',
     matches: (ctx) =>
@@ -323,16 +293,15 @@ export const RECOMMENDATION_RULES: RecommendationRule[] = [
       ctx.relativeToHome === '.cache/torch' ||
       ctx.normalizedPath.endsWith('/.cache/huggingface') ||
       ctx.normalizedPath.endsWith('/.cache/torch'),
-    reason: 'Contains local transformer checkpoints, safetensors weights, and datasets.',
-    description: 'Local AI/ML model weights cache (~/.cache/huggingface or ~/.cache/torch).',
-    cleanupImpact: 'Requires re-downloading large model weights if those models are still used in local scripts.',
+    reason: 'Downloaded model weights, checkpoints, and datasets.',
+    description: 'Local AI/ML model cache (~/.cache/huggingface or ~/.cache/torch).',
+    cleanupImpact: 'Scripts using these models will need to re-download the weights.',
     cleanupMethod: 'remove_dir',
     stopDescendingOnMatch: true,
   },
   {
     id: 'android-sdk-emulators',
-    title: (ctx) =>
-      ctx.name === 'avd' ? 'Android Emulator AVD system images' : 'Android SDK & system images',
+    title: (ctx) => (ctx.name === 'avd' ? 'Android emulator images' : 'Android SDK'),
     category: 'mobile_sdks',
     safetyLevel: 'review',
     matches: (ctx) =>
@@ -342,42 +311,39 @@ export const RECOMMENDATION_RULES: RecommendationRule[] = [
       ctx.relativeToHome === '.android/avd' ||
       ctx.normalizedPath.endsWith('/Android/Sdk') ||
       ctx.normalizedPath.endsWith('/.android/avd'),
-    reason: 'Contains Android platform SDKs, NDK toolchains, and virtual device (AVD) disk images.',
-    description: 'Android SDK platforms and emulator virtual disks.',
-    cleanupImpact: 'Review in Android Studio SDK/AVD Manager first; removing active AVDs deletes emulator state.',
+    reason: 'Android platform SDKs, NDK toolchains, and emulator disk images.',
+    description: 'Android SDK and emulator storage.',
+    cleanupImpact: 'Check Android Studio SDK/AVD Manager first; removing AVDs erases emulator state.',
     cleanupMethod: 'remove_dir',
     stopDescendingOnMatch: true,
   },
   {
     id: 'xcode-derived-data',
-    title: 'Xcode DerivedData & iOS Simulators',
+    title: 'Xcode DerivedData & simulators',
     category: 'mobile_sdks',
     safetyLevel: 'review',
     matches: (ctx) =>
       ctx.relativeToHome === 'Library/Developer/Xcode/DerivedData' ||
       ctx.relativeToHome === 'Library/Developer/CoreSimulator/Devices' ||
       ctx.normalizedPath.endsWith('/Xcode/DerivedData'),
-    reason: 'Intermediate iOS/macOS build indexes, symbols, and simulator runtime containers.',
-    description: 'macOS Xcode DerivedData and simulator device storage.',
-    cleanupImpact: 'DerivedData rebuilds on next Xcode compile; removing CoreSimulator devices resets simulator data.',
+    reason: 'Xcode build indexes, symbols, and simulator runtime containers.',
+    description: 'Xcode DerivedData and simulator devices.',
+    cleanupImpact: 'DerivedData rebuilds on the next compile; deleting simulators resets device state.',
     cleanupMethod: 'remove_dir',
     stopDescendingOnMatch: true,
   },
   {
     id: 'python-virtualenv',
-    title: (ctx) => {
-      const parent = getProjectName(ctx.normalizedPath);
-      return `Python virtual environment ${ctx.name} (${parent})`;
-    },
+    title: (ctx) => `Python ${ctx.name} (${getProjectName(ctx.normalizedPath)})`,
     category: 'dev_tools',
     safetyLevel: 'review',
     matches: (ctx) =>
       (ctx.name === '.venv' || ctx.name === 'venv') &&
       !ctx.normalizedPath.includes('/node_modules/') &&
       ctx.size >= 5 * 1024 * 1024,
-    reason: 'Isolated Python interpreter and site-packages directory for a development project.',
-    description: 'Project Python virtual environment (.venv / venv).',
-    cleanupImpact: 'Can be recreated from requirements.txt or pyproject.toml via `uv sync` or `pip install`.',
+    reason: 'Project Python virtual environment and installed packages.',
+    description: 'Python virtual environment (.venv / venv).',
+    cleanupImpact: 'Recreate with `uv sync` or `pip install -r requirements.txt`.',
     cleanupMethod: 'remove_dir',
     stopDescendingOnMatch: true,
   },
@@ -388,9 +354,10 @@ export const RECOMMENDATION_RULES: RecommendationRule[] = [
     safetyLevel: 'review',
     matches: (ctx) =>
       ctx.name === 'worktrees' && ctx.normalizedPath.endsWith('/.git/worktrees'),
-    reason: 'Linked git worktree metadata and checkout state from parallel branches.',
-    description: 'Git worktree directory (.git/worktrees).',
-    cleanupImpact: 'Verify no uncommitted changes exist in linked worktrees before pruning (`git worktree prune`).',
+    reason: 'Linked git worktree metadata from parallel branches.',
+    description: 'Git worktree metadata (.git/worktrees).',
+    cleanupImpact:
+      'Make sure linked worktrees have no uncommitted changes before running `git worktree prune`.',
     cleanupMethod: 'remove_dir',
     nativeCommand: 'git worktree prune',
     stopDescendingOnMatch: true,

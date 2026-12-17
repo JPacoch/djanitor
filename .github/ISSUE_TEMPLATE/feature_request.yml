@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest a new cleanup rule, scanner improvement, or UI idea.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Explain the use case or storage pattern you want to handle.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe how you expect it to work (or sample paths for a new cleanup rule).
+    validations:
+      required: true

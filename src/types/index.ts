@@ -11,6 +11,8 @@ export type SafetyLevel = 'safe' | 'review';
 
 export type SupportedOS = 'linux' | 'darwin' | 'win32';
 
+export type ScannerEngine = 'rust' | 'bun';
+
 export interface FileTreeNode {
   id: string;
   name: string;
@@ -74,6 +76,7 @@ export interface ScanProgress {
 
 export interface ScanResult {
   scanId: string;
+  engine: ScannerEngine;
   os: SupportedOS;
   homeDir: string;
   rootPath: string;

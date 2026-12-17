@@ -1,0 +1,53 @@
+name: Bug report
+description: Report a scanner issue, UI bug, or script generation problem.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the issue clearly and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `bun dev`
+        2. Scan folder ...
+        3. Click ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - WSL
+        - Docker
+    validations:
+      required: true
+
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Scanner engine
+      options:
+        - Rust core
+        - Bun fallback
+        - Website demo
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or terminal output
+      render: shell

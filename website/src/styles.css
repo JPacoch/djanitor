@@ -1,0 +1,27 @@
+@import "../../src/index.css";
+@source "../../src";
+@source "../";
+
+.reveal-section {
+  opacity: 0;
+  transition-property: opacity;
+  transition-duration: 280ms;
+  transition-timing-function: ease-out;
+}
+
+.reveal-section.is-visible {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-section {
+    transform: translateY(12px);
+    transition-property: opacity, transform;
+    transition-duration: 380ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .reveal-section.is-visible {
+    transform: none;
+  }
+}

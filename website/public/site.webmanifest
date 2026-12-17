@@ -1,0 +1,16 @@
+{
+  "name": "djanitor",
+  "short_name": "djanitor",
+  "description": "Fast local disk space analyser with interactive treemap and reviewable cleanup scripts.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0c",
+  "theme_color": "#111113",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

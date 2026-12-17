@@ -4,8 +4,11 @@ node_modules/
 
 # Build & compiled outputs
 dist/
+dist-website/
 out/
 build/
+bin/
+rust-scanner/target/
 *.tgz
 
 # Code coverage & test results

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" fill="none">
+  <rect width="1200" height="630" fill="#0A0A0C"/>
+  <rect x="36" y="36" width="1128" height="558" rx="24" fill="#121215" stroke="rgba(255,255,255,0.09)"/>
+
+  <!-- Frozen djanitor wordmark -->
+  <g transform="translate(84, 88) scale(1.25)">
+    <path fill="#F4F4F6" d="M8.96 29.12Q6.6 29.12 4.54 27.94Q2.48 26.76 1.24 24.48Q0 22.2 0 18.96L0 18.32Q0 15.08 1.24 12.8Q2.48 10.52 4.52 9.34Q6.56 8.16 8.96 8.16Q10.76 8.16 11.98 8.58Q13.2 9 13.96 9.64Q14.72 10.28 15.12 11L15.84 11L15.84 0.56L20.88 0.56L20.88 28.56L15.92 28.56L15.92 26.16L15.2 26.16Q14.52 27.28 13.1 28.2Q11.68 29.12 8.96 29.12ZM10.48 24.72Q12.8 24.72 14.36 23.22Q15.92 21.72 15.92 18.84L15.92 18.44Q15.92 15.56 14.38 14.06Q12.84 12.56 10.48 12.56Q8.16 12.56 6.6 14.06Q5.04 15.56 5.04 18.44L5.04 18.84Q5.04 21.72 6.6 23.22Q8.16 24.72 10.48 24.72ZM21.2 36.56L21.2 32.24L23.84 32.24Q24.96 32.24 24.96 31.04L24.96 8.72L30 8.72L30 32.08Q30 34.12 28.8 35.34Q27.6 36.56 25.6 36.56L21.2 36.56ZM27.48 6.4Q26.12 6.4 25.18 5.52Q24.24 4.64 24.24 3.2Q24.24 1.76 25.18 0.88Q26.12 0 27.48 0Q28.88 0 29.8 0.88Q30.72 1.76 30.72 3.2Q30.72 4.64 29.8 5.52Q28.88 6.4 27.48 6.4ZM40.16 29.12Q38.04 29.12 36.36 28.38Q34.68 27.64 33.7 26.22Q32.72 24.8 32.72 22.76Q32.72 20.72 33.7 19.34Q34.68 17.96 36.42 17.26Q38.16 16.56 40.4 16.56L45.84 16.56L45.84 15.44Q45.84 14.04 44.96 13.14Q44.08 12.24 42.16 12.24Q40.28 12.24 39.36 13.1Q38.44 13.96 38.16 15.32L33.52 13.76Q34 12.24 35.06 10.98Q36.12 9.72 37.9 8.94Q39.68 8.16 42.24 8.16Q46.16 8.16 48.44 10.12Q50.72 12.08 50.72 15.8L50.72 23.2Q50.72 24.4 51.84 24.4L53.44 24.4L53.44 28.56L50.08 28.56Q48.6 28.56 47.64 27.84Q46.68 27.12 46.68 25.92L46.68 25.88L45.92 25.88Q45.76 26.36 45.2 27.14Q44.64 27.92 43.44 28.52Q42.24 29.12 40.16 29.12ZM41.04 25.04Q43.16 25.04 44.5 23.86Q45.84 22.68 45.84 20.72L45.84 20.32L40.76 20.32Q39.36 20.32 38.56 20.92Q37.76 21.52 37.76 22.6Q37.76 23.68 38.6 24.36Q39.44 25.04 41.04 25.04ZM55.52 28.56L55.52 8.72L60.48 8.72L60.48 11.32L61.2 11.32Q61.68 10.28 63 9.34Q64.32 8.4 67 8.4Q69.32 8.4 71.06 9.46Q72.8 10.52 73.76 12.38Q74.72 14.24 74.72 16.72L74.72 28.56L69.68 28.56L69.68 17.12Q69.68 14.88 68.58 13.76Q67.48 12.64 65.44 12.64Q63.12 12.64 61.84 14.18Q60.56 15.72 60.56 18.48L60.56 28.56L55.52 28.56ZM78.56 28.56L78.56 8.72L83.6 8.72L83.6 28.56L78.56 28.56ZM81.08 6.4Q79.72 6.4 78.78 5.52Q77.84 4.64 77.84 3.2Q77.84 1.76 78.78 0.88Q79.72 0 81.08 0Q82.48 0 83.4 0.88Q84.32 1.76 84.32 3.2Q84.32 4.64 83.4 5.52Q82.48 6.4 81.08 6.4ZM95.2 28.56Q93.24 28.56 92.02 27.34Q90.8 26.12 90.8 24.08L90.8 12.88L85.84 12.88L85.84 8.72L90.8 8.72L90.8 2.56L95.84 2.56L95.84 8.72L101.28 8.72L101.28 12.88L95.84 12.88L95.84 23.2Q95.84 24.4 96.96 24.4L100.8 24.4L100.8 28.56L95.2 28.56ZM113.68 29.12Q110.72 29.12 108.36 27.92Q106 26.72 104.64 24.44Q103.28 22.16 103.28 18.96L103.28 18.32Q103.28 15.12 104.64 12.84Q106 10.56 108.36 9.36Q110.72 8.16 113.68 8.16Q116.64 8.16 119 9.36Q121.36 10.56 122.72 12.84Q124.08 15.12 124.08 18.32L124.08 18.96Q124.08 22.16 122.72 24.44Q121.36 26.72 119 27.92Q116.64 29.12 113.68 29.12ZM113.68 24.64Q116 24.64 117.52 23.14Q119.04 21.64 119.04 18.84L119.04 18.44Q119.04 15.64 117.54 14.14Q116.04 12.64 113.68 12.64Q111.36 12.64 109.84 14.14Q108.32 15.64 108.32 18.44L108.32 18.84Q108.32 21.64 109.84 23.14Q111.36 24.64 113.68 24.64ZM127.12 28.56L127.12 8.72L132.08 8.72L132.08 10.96L132.8 10.96Q133.24 9.76 134.26 9.2Q135.28 8.64 136.64 8.64L139.04 8.64L139.04 13.12L136.56 13.12Q134.64 13.12 133.4 14.14Q132.16 15.16 132.16 17.28L132.16 28.56L127.12 28.56Z"/>
+  </g>
+
+  <text x="84" y="190" fill="#F4F4F6" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="40" font-weight="600" letter-spacing="-1">See where your disk went.</text>
+  <text x="84" y="232" fill="#A1A1AA" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="22" font-weight="400">Parallel Rust disk scanner, interactive treemap, and reviewable cleanup scripts.</text>
+
+  <!-- Minimal stylized treemap preview -->
+  <g transform="translate(84, 280)">
+    <rect x="0" y="0" width="460" height="256" rx="14" fill="#0C221B" stroke="#115E48"/>
+    <text x="20" y="34" fill="#D1FAE5" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="16" font-weight="600">projects</text>
+    <text x="380" y="34" fill="#34D399" font-family="ui-monospace, monospace" font-size="15">38.4 GB</text>
+    <rect x="16" y="54" width="248" height="186" rx="8" fill="#064E3B" stroke="#10B981"/>
+    <text x="30" y="82" fill="#ECFDF5" font-family="ui-monospace, monospace" font-size="14">node_modules</text>
+    <text x="30" y="106" fill="#34D399" font-family="ui-monospace, monospace" font-size="13">18.2 GB</text>
+    <rect x="274" y="54" width="170" height="106" rx="8" fill="#0C221B" stroke="#115E48"/>
+    <text x="288" y="82" fill="#D1FAE5" font-family="ui-monospace, monospace" font-size="14">target</text>
+    <text x="288" y="106" fill="#34D399" font-family="ui-monospace, monospace" font-size="13">12.6 GB</text>
+    <rect x="274" y="170" width="170" height="70" rx="8" fill="#0C221B" stroke="#115E48"/>
+    <text x="288" y="198" fill="#D1FAE5" font-family="ui-monospace, monospace" font-size="14">.next</text>
+    <text x="288" y="220" fill="#34D399" font-family="ui-monospace, monospace" font-size="13">7.6 GB</text>
+
+    <rect x="476" y="0" width="290" height="150" rx="14" fill="#111C33" stroke="#1E3A6D"/>
+    <text x="496" y="34" fill="#DBEAFE" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="16" font-weight="600">.cache</text>
+    <text x="692" y="34" fill="#60A5FA" font-family="ui-monospace, monospace" font-size="15">21.8 GB</text>
+
+    <rect x="476" y="166" width="290" height="90" rx="14" fill="#26122E" stroke="#701A75"/>
+    <text x="496" y="200" fill="#FAE8FF" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="16" font-weight="600">.ollama</text>
+    <text x="692" y="200" fill="#E879F9" font-family="ui-monospace, monospace" font-size="15">16.4 GB</text>
+
+    <rect x="782" y="0" width="250" height="256" rx="14" fill="#18181C" stroke="#2C2C34"/>
+    <text x="802" y="34" fill="#E4E4E7" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="16" font-weight="600">Safe to remove</text>
+    <text x="802" y="76" fill="#34D399" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="34" font-weight="700">29.4 GB</text>
+    <rect x="802" y="102" width="210" height="6" rx="3" fill="#232329"/>
+    <rect x="802" y="102" width="142" height="6" rx="3" fill="#10B981"/>
+    <text x="802" y="148" fill="#A1A1AA" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="14">Open source | MIT</text>
+    <text x="802" y="176" fill="#A1A1AA" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="14">Linux | macOS | Windows</text>
+    <text x="802" y="226" fill="#71717A" font-family="ui-monospace, monospace" font-size="13">github.com/JPacoch/djanitor</text>
+  </g>
+</svg>

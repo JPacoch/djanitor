@@ -51,6 +51,19 @@ function loadSavedCustomPresets(): ScopePreset[] {
   }
 }
 
+function applyThemeWithoutTransitions(dark: boolean): void {
+  const style = document.createElement('style');
+  style.append(document.createTextNode('*,*::before,*::after{transition:none !important}'));
+  document.head.append(style);
+
+  document.documentElement.classList.toggle('dark', dark);
+  void document.body.offsetHeight;
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => style.remove());
+  });
+}
+
 export function useDiskAnalyser() {
   const [isDark, setIsDark] = useState<boolean>(() => loadInitialDarkMode());
   const [scanRootInput, setScanRootInput] = useState<string>('');
@@ -64,44 +77,37 @@ export function useDiskAnalyser() {
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Explorer navigation & view preferences
   const [currentDirPath, setCurrentDirPath] = useState<string>('');
   const [highlightedPath, setHighlightedPath] = useState<string | null>(null);
   const [colorMode, setColorMode] = useState<TreemapColorMode>(() => {
     try {
-      const saved = localStorage.getItem(PREF_KEY_VIEW_MODE);
-      return saved === 'cleanup' ? 'cleanup' : 'category';
+      return localStorage.getItem(PREF_KEY_VIEW_MODE) === 'cleanup' ? 'cleanup' : 'category';
     } catch {
       return 'category';
     }
   });
   const [categoryFilter, setCategoryFilter] = useState<StorageCategory | 'all'>('all');
-
-  // Recommendations selection state (never persisted as auto-delete permission)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  // Script modal & OS state
   const [isScriptModalOpen, setIsScriptModalOpen] = useState<boolean>(false);
   const [scriptResponse, setScriptResponse] = useState<CleanupScriptResponse | null>(null);
   const [scriptLoading, setScriptLoading] = useState<boolean>(false);
   const [scriptOs, setScriptOs] = useState<SupportedOS>('linux');
 
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const presets = useMemo<ScopePreset[]>(() => {
     const defaultPaths = new Set(defaultPresets.map((p) => p.path));
-    const dedupedCustom = customPresets.filter((p) => !defaultPaths.has(p.path));
-    return [...defaultPresets, ...dedupedCustom];
+    return [...defaultPresets, ...customPresets.filter((p) => !defaultPaths.has(p.path))];
   }, [defaultPresets, customPresets]);
 
   const saveCustomPreset = useCallback(
     (targetPath: string, customLabel?: string) => {
       const trimmed = targetPath.trim().replace(/\/+$/, '') || targetPath.trim();
-      if (!trimmed) return;
-      if (presets.some((p) => p.path === trimmed)) return;
+      if (!trimmed || presets.some((p) => p.path === trimmed)) return;
 
-      const folderName =
-        trimmed.split(/[/\\]/).filter(Boolean).pop() || trimmed;
+      const folderName = trimmed.split(/[/\\]/).filter(Boolean).pop() || trimmed;
       const label = customLabel?.trim() || `${folderName} (${trimmed})`;
 
       setCustomPresets((prev) => {
@@ -109,7 +115,7 @@ export function useDiskAnalyser() {
         try {
           localStorage.setItem(PREF_KEY_CUSTOM_PRESETS, JSON.stringify(next));
         } catch {
-          // Ignore storage error
+          // Storage may be unavailable in private browsing.
         }
         return next;
       });
@@ -123,7 +129,7 @@ export function useDiskAnalyser() {
       try {
         localStorage.setItem(PREF_KEY_CUSTOM_PRESETS, JSON.stringify(next));
       } catch {
-        // Ignore storage error
+        // Storage may be unavailable in private browsing.
       }
       return next;
     });
@@ -147,34 +153,28 @@ export function useDiskAnalyser() {
       pollTimerRef.current = setInterval(async () => {
         try {
           const res = await fetch('/api/scan/status');
-          if (res.ok) {
-            const data = await res.json();
-            if (data.progress) {
-              setProgress(data.progress);
-            }
-          }
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data.progress) setProgress(data.progress);
         } catch {
-          // Ignore transient poll error
+          // Transient poll failures resolve on the next tick.
         }
-      }, 300);
+      }, 250);
 
       try {
         const res = await fetch('/api/scan/start', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            rootPath: targetRoot || undefined,
-          }),
+          body: JSON.stringify({ rootPath: targetRoot || undefined }),
         });
 
         const data = await res.json();
         if (!res.ok) {
-          throw new Error(data.error || 'Scan failed');
+          throw new Error(data.error || 'Could not scan that folder. Check the path and try again.');
         }
 
         if (data.cancelled) {
           setProgress(data.progress);
-          setIsScanning(false);
           return;
         }
 
@@ -182,15 +182,17 @@ export function useDiskAnalyser() {
         setScanResult(result);
         setCurrentDirPath(result.rootNode.path);
 
-        // Pre-select safe items by default so the user immediately sees "Free after cleanup" impact
-        const defaultSafeIds = new Set(
-          result.recommendations
-            .filter((r) => r.safetyLevel === 'safe')
-            .map((r) => r.id)
+        setSelectedIds(
+          new Set(
+            result.recommendations.filter((r) => r.safetyLevel === 'safe').map((r) => r.id)
+          )
         );
-        setSelectedIds(defaultSafeIds);
-      } catch (err: any) {
-        setError(err?.message || 'Failed to scan filesystem');
+      } catch (err: unknown) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Could not scan that folder. Check the path and try again.'
+        );
       } finally {
         stopPolling();
         setIsScanning(false);
@@ -208,32 +210,25 @@ export function useDiskAnalyser() {
         setProgress(data.progress);
       }
     } catch {
-      // Ignore error
+      // Ignore cancel errors if the scan already ended.
     } finally {
       setIsScanning(false);
     }
   }, [stopPolling]);
 
-  // Sync dark mode class on <html>
-  useEffect(() => {
-    const root = document.documentElement;
-    if (isDark) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    try {
-      localStorage.setItem(PREF_KEY_THEME, isDark ? 'dark' : 'light');
-    } catch {
-      // Ignore storage error
-    }
-  }, [isDark]);
-
   const toggleTheme = useCallback(() => {
-    setIsDark((prev) => !prev);
+    setIsDark((prev) => {
+      const next = !prev;
+      applyThemeWithoutTransitions(next);
+      try {
+        localStorage.setItem(PREF_KEY_THEME, next ? 'dark' : 'light');
+      } catch {
+        // Storage may be unavailable.
+      }
+      return next;
+    });
   }, []);
 
-  // Initial load: fetch filesystem info & trigger real scan
   useEffect(() => {
     let mounted = true;
     async function init() {
@@ -243,10 +238,7 @@ export function useDiskAnalyser() {
           const info = await infoRes.json();
           setScanRootInput(info.homeDir || '');
           setDefaultPresets(
-            (info.presets || []).map((p: ScopePreset) => ({
-              ...p,
-              isCustom: false,
-            }))
+            (info.presets || []).map((p: ScopePreset) => ({ ...p, isCustom: false }))
           );
           setScriptOs(info.os || 'linux');
           await startScan({ rootPath: info.homeDir });
@@ -254,17 +246,15 @@ export function useDiskAnalyser() {
           await startScan();
         }
       } catch {
-        if (mounted) {
-          await startScan();
-        }
+        if (mounted) await startScan();
       }
     }
     init();
     return () => {
       mounted = false;
       stopPolling();
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleColorModeChange = useCallback((mode: TreemapColorMode) => {
@@ -272,11 +262,10 @@ export function useDiskAnalyser() {
     try {
       localStorage.setItem(PREF_KEY_VIEW_MODE, mode);
     } catch {
-      // Ignore storage error
+      // Ignore storage errors.
     }
   }, []);
 
-  // Active directory node in the explorer
   const activeNode: FileTreeNode | null = useMemo(() => {
     if (!scanResult) return null;
     const baseNode = findClosestNodeByPath(
@@ -298,7 +287,8 @@ export function useDiskAnalyser() {
       setCurrentDirPath(targetNode.path);
       if (highlightTarget) {
         setHighlightedPath(highlightTarget);
-        setTimeout(() => setHighlightedPath(null), 2600);
+        if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+        highlightTimerRef.current = setTimeout(() => setHighlightedPath(null), 2600);
       }
     },
     [scanResult]
@@ -307,13 +297,10 @@ export function useDiskAnalyser() {
   const navigateUp = useCallback(() => {
     if (breadcrumbs.length > 1) {
       const parent = breadcrumbs[breadcrumbs.length - 2];
-      if (parent) {
-        setCurrentDirPath(parent.path);
-      }
+      if (parent) setCurrentDirPath(parent.path);
     }
   }, [breadcrumbs]);
 
-  // Recommendations & dynamic storage calculations
   const recommendations = useMemo(
     () => scanResult?.recommendations || [],
     [scanResult]
@@ -339,29 +326,31 @@ export function useDiskAnalyser() {
     [selectedRecommendations]
   );
 
+  const allSafeSelected = useMemo(
+    () =>
+      safeRecommendations.length > 0 &&
+      safeRecommendations.every((r) => selectedIds.has(r.id)),
+    [safeRecommendations, selectedIds]
+  );
+
   const summaryMetrics = useMemo(() => {
     const baseFree = scanResult?.metrics.freeDiskSpace || 0;
     const totalDisk = scanResult?.metrics.totalDiskSpace || 0;
     const notScanned = scanResult?.metrics.notScannedSpace || 0;
     const scannedSpace = scanResult?.metrics.scannedSpace || 0;
 
-    const safeBytes = safeRecommendations.reduce(
-      (sum, r) => sum + r.estimatedRecoverable,
-      0
-    );
+    const safeBytes = safeRecommendations.reduce((sum, r) => sum + r.estimatedRecoverable, 0);
     const reviewBytes = reviewRecommendations.reduce(
       (sum, r) => sum + r.estimatedRecoverable,
       0
     );
-
     const recoverableSelected = selectionStats.deduplicatedBytes;
-    const freeAfterCleanup = baseFree + recoverableSelected;
 
     return {
       currentFreeBytes: baseFree,
       totalDiskBytes: totalDisk,
       scannedBytes: scannedSpace,
-      freeAfterCleanupBytes: freeAfterCleanup,
+      freeAfterCleanupBytes: baseFree + recoverableSelected,
       recoverableSelectedBytes: recoverableSelected,
       safeToRemoveBytes: safeBytes,
       safeCount: safeRecommendations.length,
@@ -376,38 +365,36 @@ export function useDiskAnalyser() {
   const toggleRecommendation = useCallback((id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const toggleCategoryRecommendations = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      const allChecked = ids.every((id) => prev.has(id));
+      for (const id of ids) {
+        if (allChecked) next.delete(id);
+        else next.add(id);
       }
       return next;
     });
   }, []);
 
   const selectAllSafe = useCallback(() => {
-    const allSafeSelected =
-      safeRecommendations.length > 0 &&
-      safeRecommendations.every((r) => selectedIds.has(r.id));
-
-    if (allSafeSelected) {
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        for (const r of safeRecommendations) {
-          next.delete(r.id);
-        }
-        return next;
-      });
-    } else {
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        for (const r of safeRecommendations) {
-          next.add(r.id);
-        }
-        return next;
-      });
-    }
-  }, [safeRecommendations, selectedIds]);
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allSafeSelected) {
+        for (const r of safeRecommendations) next.delete(r.id);
+      } else {
+        for (const r of safeRecommendations) next.add(r.id);
+      }
+      return next;
+    });
+  }, [allSafeSelected, safeRecommendations]);
 
   const clearSelection = useCallback(() => {
     setSelectedIds(new Set());
@@ -433,8 +420,7 @@ export function useDiskAnalyser() {
           }),
         });
         if (res.ok) {
-          const data = (await res.json()) as CleanupScriptResponse;
-          setScriptResponse(data);
+          setScriptResponse((await res.json()) as CleanupScriptResponse);
         }
       } finally {
         setScriptLoading(false);
@@ -459,7 +445,6 @@ export function useDiskAnalyser() {
     cancelScan,
     activeNode,
     breadcrumbs,
-    currentDirPath,
     highlightedPath,
     navigateToPath,
     navigateUp,
@@ -467,13 +452,15 @@ export function useDiskAnalyser() {
     handleColorModeChange,
     categoryFilter,
     setCategoryFilter,
-    recommendations,
     safeRecommendations,
     reviewRecommendations,
+    recommendations,
+    allSafeSelected,
     selectedIds,
     selectionStats,
     summaryMetrics,
     toggleRecommendation,
+    toggleCategoryRecommendations,
     selectAllSafe,
     clearSelection,
     isScriptModalOpen,

@@ -23,5 +23,5 @@
     "noUnusedParameters": false,
     "noPropertyAccessFromIndexSignature": false
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "website/src", "vite.config.ts", "vite.website.config.ts"]
 }

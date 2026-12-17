@@ -10,26 +10,21 @@ export async function handleFilesystemInfo(): Promise<Response> {
 
   const presets: { label: string; path: string }[] = [
     {
-      label: process.env.SCAN_ROOT ? `Mounted Target (${homeDir})` : 'Home Directory (~)',
+      label: process.env.SCAN_ROOT ? `Mounted folder (${homeDir})` : 'Home',
       path: homeDir,
     },
   ];
 
   const actualOsHome = os.homedir();
   if (actualOsHome && actualOsHome !== homeDir) {
-    presets.push({ label: 'Container Home (~)', path: actualOsHome });
+    presets.push({ label: 'Container home', path: actualOsHome });
   }
 
   if (cwd !== homeDir) {
-    presets.push({ label: 'Current Workspace', path: cwd });
+    presets.push({ label: 'Workspace', path: cwd });
   }
 
-  return Response.json({
-    os: osType,
-    homeDir,
-    cwd,
-    presets,
-  });
+  return Response.json({ os: osType, homeDir, cwd, presets });
 }
 
 export async function handleVerifyPaths(req: Request): Promise<Response> {
@@ -40,8 +35,7 @@ export async function handleVerifyPaths(req: Request): Promise<Response> {
     const results = await Promise.all(
       paths.map(async (targetPath) => {
         try {
-          const resolved = path.resolve(targetPath);
-          const st = await fs.lstat(resolved);
+          const st = await fs.lstat(path.resolve(targetPath));
           return {
             path: targetPath,
             exists: true,
@@ -61,10 +55,8 @@ export async function handleVerifyPaths(req: Request): Promise<Response> {
     );
 
     return Response.json({ results });
-  } catch (err: any) {
-    return Response.json(
-      { error: err?.message || 'Failed to verify paths' },
-      { status: 400 }
-    );
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Failed to verify paths';
+    return Response.json({ error: message }, { status: 400 });
   }
 }

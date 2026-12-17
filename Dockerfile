@@ -1,28 +1,31 @@
-# ==============================================================================
-# djanitor — Multi-stage Bun Production Dockerfile
-# ==============================================================================
+FROM rust:1-alpine AS rust-builder
+
+RUN apk add --no-cache musl-dev
+WORKDIR /build
+COPY rust-scanner ./rust-scanner
+RUN cargo build --release --manifest-path rust-scanner/Cargo.toml
+
 FROM oven/bun:1-alpine AS builder
 
 WORKDIR /app
-
 COPY package.json bun.lock* ./
 RUN bun install --frozen-lockfile || bun install
 
 COPY tsconfig.json vite.config.ts index.html index.ts ./
+COPY public ./public
 COPY src ./src
 
 RUN bun run build
 
-# ==============================================================================
-# Runtime Stage
-# ==============================================================================
 FROM oven/bun:1-alpine AS runner
 
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV PORT=3000
+ENV DJANITOR_SCANNER_BIN=/app/bin/djanitor-scanner
 
+COPY --from=rust-builder /build/rust-scanner/target/release/djanitor-scanner ./bin/djanitor-scanner
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist

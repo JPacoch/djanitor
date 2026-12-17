@@ -11,10 +11,10 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
-      # Path inside the container that djanitor scans by default
+      # Directory scanned inside the container
       - SCAN_ROOT=/scan
-      # Host path prefix used when generating cleanup scripts so commands match your host OS paths
+      # Host prefix used in generated cleanup scripts
       - HOST_PATH_PREFIX=${SCAN_HOST_PATH:-/home}
     volumes:
-      # Mount the host directory you want to analyse as read-only (:ro) for maximum safety
+      # Mount read-only so the container can only inspect files
       - ${SCAN_HOST_PATH:-/home}:/scan:ro

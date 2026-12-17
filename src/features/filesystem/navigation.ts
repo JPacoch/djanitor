@@ -1,4 +1,5 @@
 import type { FileTreeNode, StorageCategory } from '../../types';
+import { normalizePath } from '../../utils/format';
 
 export interface BreadcrumbItem {
   name: string;
@@ -6,11 +7,9 @@ export interface BreadcrumbItem {
   size: number;
 }
 
-export function findNodeByPath(root: FileTreeNode, targetPath: string): FileTreeNode | null {
+function findNodeByPath(root: FileTreeNode, targetPath: string): FileTreeNode | null {
   const normTarget = normalizePath(targetPath);
-  const normRoot = normalizePath(root.path);
-
-  if (normRoot === normTarget) return root;
+  if (normalizePath(root.path) === normTarget) return root;
 
   if (root.children) {
     for (const child of root.children) {
@@ -22,10 +21,6 @@ export function findNodeByPath(root: FileTreeNode, targetPath: string): FileTree
   return null;
 }
 
-/**
- * Finds either the exact node for targetPath OR its deepest available ancestor in the tree
- * (for example if a recommendation points to a leaf directory or file).
- */
 export function findClosestNodeByPath(
   root: FileTreeNode,
   targetPath: string
@@ -35,25 +30,17 @@ export function findClosestNodeByPath(
     return exact;
   }
 
-  // Walk down from root along matching prefix segments
   const normTarget = normalizePath(targetPath);
   let current = root;
   while (current.children && current.children.length > 0) {
     const nextMatch = current.children.find((child) => {
       if (child.type !== 'directory') return false;
       const normChild = normalizePath(child.path);
-      return (
-        normTarget === normChild ||
-        normTarget.startsWith(normChild + '/')
-      );
+      return normTarget === normChild || normTarget.startsWith(normChild + '/');
     });
     if (!nextMatch) break;
     if (normalizePath(nextMatch.path) === normTarget) {
-      // If nextMatch has children, return it; otherwise stay at parent so nextMatch is visible as a tile!
-      if (nextMatch.children && nextMatch.children.length > 0) {
-        return nextMatch;
-      }
-      return current;
+      return nextMatch.children && nextMatch.children.length > 0 ? nextMatch : current;
     }
     current = nextMatch;
   }
@@ -68,16 +55,8 @@ export function buildBreadcrumbs(
   const normTarget = normalizePath(currentPath);
 
   function dfs(node: FileTreeNode): boolean {
-    const normNode = normalizePath(node.path);
-    trail.push({
-      name: node.name,
-      path: node.path,
-      size: node.size,
-    });
-
-    if (normNode === normTarget) {
-      return true;
-    }
+    trail.push({ name: node.name, path: node.path, size: node.size });
+    if (normalizePath(node.path) === normTarget) return true;
 
     if (node.children) {
       for (const child of node.children) {
@@ -91,15 +70,8 @@ export function buildBreadcrumbs(
   }
 
   if (!dfs(root)) {
-    return [
-      {
-        name: root.name,
-        path: root.path,
-        size: root.size,
-      },
-    ];
+    return [{ name: root.name, path: root.path, size: root.size }];
   }
-
   return trail;
 }
 
@@ -107,9 +79,7 @@ export function filterNodeByCategory(
   node: FileTreeNode,
   categoryFilter: StorageCategory | 'all'
 ): FileTreeNode {
-  if (categoryFilter === 'all') return node;
-
-  if (!node.children || node.children.length === 0) {
+  if (categoryFilter === 'all' || !node.children || node.children.length === 0) {
     return node;
   }
 
@@ -125,14 +95,9 @@ export function filterNodeByCategory(
     }
   }
 
-  const filteredSize = filteredChildren.reduce((s, c) => s + c.size, 0);
   return {
     ...node,
-    size: filteredSize,
+    size: filteredChildren.reduce((sum, c) => sum + c.size, 0),
     children: filteredChildren,
   };
-}
-
-function normalizePath(p: string): string {
-  return p.replace(/\\/g, '/').replace(/\/+$/, '');
 }

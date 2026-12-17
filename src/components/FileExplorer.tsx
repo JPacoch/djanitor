@@ -1,15 +1,14 @@
 import {
   ArrowUp,
+  ChevronDown,
   ChevronRight,
+  ChevronUp,
   FileText,
   Folder,
-  FolderOpen,
   Layers,
   Lock,
-  Palette,
-  ShieldCheck,
 } from 'lucide-react';
-import React, { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { BreadcrumbItem } from '../features/filesystem/navigation';
 import type { TreemapColorMode } from '../hooks/useDiskAnalyser';
 import type { FileTreeNode, StorageCategory } from '../types';
@@ -27,7 +26,6 @@ interface FileExplorerProps {
   activeNode: FileTreeNode;
   breadcrumbs: BreadcrumbItem[];
   homeDir: string;
-  isDark?: boolean;
   colorMode: TreemapColorMode;
   onColorModeChange: (mode: TreemapColorMode) => void;
   categoryFilter: StorageCategory | 'all';
@@ -36,13 +34,13 @@ interface FileExplorerProps {
   highlightedPath: string | null;
   onNavigateToPath: (path: string) => void;
   onNavigateUp: () => void;
+  defaultShowList?: boolean;
 }
 
-export const FileExplorer: React.FC<FileExplorerProps> = ({
+export function FileExplorer({
   activeNode,
   breadcrumbs,
   homeDir,
-  isDark = false,
   colorMode,
   onColorModeChange,
   categoryFilter,
@@ -51,304 +49,297 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
   highlightedPath,
   onNavigateToPath,
   onNavigateUp,
-}) => {
-  const [showListTable, setShowListTable] = useState<boolean>(true);
+  defaultShowList = true,
+}: FileExplorerProps) {
+  const [showListTable, setShowListTable] = useState(defaultShowList);
   const canGoUp = breadcrumbs.length > 1;
   const children = activeNode.children || [];
 
   return (
-    <div className="bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 rounded-xl shadow-2xs flex flex-col overflow-hidden transition-colors">
-      {/* Top Bar: Breadcrumbs & View Switch */}
-      <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3 bg-slate-50/40 dark:bg-slate-900/50">
-        {/* Breadcrumb navigation */}
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+    <section
+      aria-label="Storage explorer"
+      className="surface-card rounded-2xl flex flex-col overflow-hidden"
+    >
+      {/* Top toolbar: breadcrumbs + view toggle */}
+      <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
           <button
             type="button"
             onClick={onNavigateUp}
             disabled={!canGoUp}
-            title="Navigate to parent directory"
-            className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white disabled:opacity-40 disabled:pointer-events-none transition-colors shrink-0 cursor-pointer"
+            aria-label="Go to parent folder"
+            title="Go to parent folder"
+            className="btn-press inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:opacity-35 disabled:pointer-events-none shrink-0 cursor-pointer"
           >
-            <ArrowUp className="w-3.5 h-3.5" />
+            <ArrowUp className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
 
           <nav
-            aria-label="Directory breadcrumbs"
-            className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 text-xs"
+            aria-label="Folder path"
+            className="flex items-center gap-0.5 overflow-x-auto py-0.5 text-xs min-w-0"
           >
             {breadcrumbs.map((crumb, index) => {
               const isLast = index === breadcrumbs.length - 1;
-              const displayLabel =
-                index === 0 && crumb.path === homeDir ? `~ (${crumb.name})` : crumb.name;
+              const label = index === 0 && crumb.path === homeDir ? '~' : crumb.name;
               return (
-                <React.Fragment key={crumb.path}>
+                <Fragment key={crumb.path}>
                   {index > 0 && (
-                    <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" />
+                    <ChevronRight
+                      className="w-3.5 h-3.5 text-[var(--text-tertiary)] shrink-0"
+                      strokeWidth={1.75}
+                    />
                   )}
                   <button
                     type="button"
                     onClick={() => onNavigateToPath(crumb.path)}
-                    className={`px-2 py-1 rounded-md transition-colors truncate max-w-[180px] cursor-pointer ${
+                    aria-current={isLast ? 'location' : undefined}
+                    className={`px-2 py-1 rounded-md transition-colors duration-150 truncate max-w-[180px] cursor-pointer ${
                       isLast
-                        ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-medium'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
+                        ? 'text-[var(--text-primary)] font-semibold bg-[var(--bg-subtle)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]/70'
                     }`}
                   >
-                    {displayLabel}
+                    {label}
                   </button>
-                </React.Fragment>
+                </Fragment>
               );
             })}
           </nav>
         </div>
 
-        {/* Category / Cleanup view switch */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="hidden sm:inline text-xs text-[var(--text-secondary)] tabular-nums">
+            <strong className="font-semibold text-[var(--text-primary)]">
+              {formatBytes(activeNode.size)}
+            </strong>{' '}
+            | {formatNumber(activeNode.itemCount)} items
+          </span>
+
           <div
             role="group"
-            aria-label="Treemap color mode"
-            className="inline-flex items-center bg-slate-100 dark:bg-slate-800/90 p-0.5 rounded-lg border border-slate-200/80 dark:border-slate-700 text-xs"
+            aria-label="Treemap coloring"
+            className="inline-flex items-center bg-[var(--bg-subtle)] p-0.5 rounded-[10px] text-xs"
           >
             <button
               type="button"
               onClick={() => onColorModeChange('category')}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${
+              aria-pressed={colorMode === 'category'}
+              className={`px-2.5 py-1 rounded-lg font-medium transition-colors duration-150 cursor-pointer ${
                 colorMode === 'category'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <Palette className="w-3.5 h-3.5" />
-              Category view
+              Categories
             </button>
             <button
               type="button"
               onClick={() => onColorModeChange('cleanup')}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${
+              aria-pressed={colorMode === 'cleanup'}
+              className={`px-2.5 py-1 rounded-lg font-medium transition-colors duration-150 cursor-pointer ${
                 colorMode === 'cleanup'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Cleanup view
+              Cleanup
             </button>
           </div>
         </div>
       </div>
 
-      {/* Directory Header Info + Category Filter Pills */}
-      <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800/80 flex flex-col gap-2.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <FolderOpen className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white truncate">
-              {activeNode.name}
-            </h2>
-            <span className="text-xs text-slate-400 dark:text-slate-500 font-mono truncate hidden sm:inline">
-              {shortenHomePath(activeNode.path, homeDir)}
+      {/* Category filter & color key */}
+      <div className="px-4 pt-3 pb-2 flex items-center justify-between gap-3">
+        {colorMode === 'category' ? (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 min-w-0">
+            <button
+              type="button"
+              onClick={() => onCategoryFilterChange('all')}
+              aria-pressed={categoryFilter === 'all'}
+              className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors duration-150 shrink-0 cursor-pointer ${
+                categoryFilter === 'all'
+                  ? 'bg-[var(--accent-bg)] text-[var(--accent-fg)]'
+                  : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+              }`}
+            >
+              All
+            </button>
+
+            {ALL_CATEGORIES.map((catId) => {
+              const meta = CATEGORY_META[catId];
+              const isActive = categoryFilter === catId;
+              return (
+                <button
+                  key={catId}
+                  type="button"
+                  onClick={() => onCategoryFilterChange(isActive ? 'all' : catId)}
+                  aria-pressed={isActive}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors duration-150 shrink-0 cursor-pointer ${
+                    isActive
+                      ? 'bg-[var(--accent-bg)] text-[var(--accent-fg)]'
+                      : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                  }`}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${meta.dotColor}`} />
+                  {meta.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-4 py-1 text-xs text-[var(--text-secondary)]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[var(--safe-solid)]" />
+              Safe to remove
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[var(--review-solid)]" />
+              Review first
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[var(--text-tertiary)]/50" />
+              Keep
             </span>
           </div>
-
-          <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 shrink-0">
-            <span>
-              <strong className="font-semibold text-slate-900 dark:text-white tabular-nums text-sm">
-                {formatBytes(activeNode.size)}
-              </strong>{' '}
-              total
-            </span>
-            <span className="text-slate-300 dark:text-slate-700">·</span>
-            <span className="tabular-nums">
-              {formatNumber(activeNode.itemCount)} items
-            </span>
-          </div>
-        </div>
-
-        {/* Category Filter Bar */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          <button
-            type="button"
-            onClick={() => onCategoryFilterChange('all')}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors shrink-0 cursor-pointer ${
-              categoryFilter === 'all'
-                ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100'
-                : 'bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
-          >
-            All categories
-          </button>
-
-          {ALL_CATEGORIES.map((catId) => {
-            const meta = CATEGORY_META[catId];
-            const isActive = categoryFilter === catId;
-            return (
-              <button
-                key={catId}
-                type="button"
-                onClick={() =>
-                  onCategoryFilterChange(isActive ? 'all' : catId)
-                }
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors shrink-0 cursor-pointer ${
-                  isActive
-                    ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100'
-                    : 'bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-              >
-                <span
-                  className={`w-2 h-2 rounded-full ${meta.dotColor}`}
-                />
-                {meta.label}
-              </button>
-            );
-          })}
-        </div>
+        )}
       </div>
 
-      {/* Interactive Treemap */}
-      <div className="p-4">
+      {/* Treemap */}
+      <div className="px-4 pb-3">
         <StorageTreemap
           node={activeNode}
           homeDir={homeDir}
-          isDark={isDark}
           colorMode={colorMode}
           selectedRecommendationIds={selectedRecommendationIds}
           highlightedPath={highlightedPath}
           onSelectDirectory={onNavigateToPath}
         />
 
-        {/* Legend bar below treemap */}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-          {colorMode === 'category' ? (
-            <div className="flex flex-wrap items-center gap-3">
-              {ALL_CATEGORIES.map((catId) => {
-                const meta = CATEGORY_META[catId];
-                return (
-                  <span key={catId} className="inline-flex items-center gap-1.5">
-                    <span className={`w-2 h-2 rounded-xs ${meta.dotColor}`} />
-                    {meta.shortLabel}
-                  </span>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-4">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-emerald-400 border border-emerald-600" />
-                Safe to remove
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-amber-300 border border-amber-600" />
-                Review first
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-slate-200 dark:bg-slate-700 border border-slate-400 dark:border-slate-500" />
-                Standard / Keep
-              </span>
-            </div>
-          )}
-
+        <div className="mt-2.5 flex items-center justify-between gap-2 text-xs text-[var(--text-tertiary)]">
+          <span className="font-mono truncate">
+            {shortenHomePath(activeNode.path, homeDir)}
+          </span>
           <button
             type="button"
             onClick={() => setShowListTable((v) => !v)}
-            className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-medium underline underline-offset-2 cursor-pointer"
+            className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium transition-colors duration-150 cursor-pointer shrink-0"
           >
-            {showListTable ? 'Hide directory list' : `Show directory list (${children.length})`}
+            {showListTable ? (
+              <>
+                Hide list
+                <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </>
+            ) : (
+              <>
+                Show list ({children.length})
+                <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </>
+            )}
           </button>
         </div>
       </div>
 
-      {/* Compact Directory Contents Table for small items & fast keyboard/mouse inspection */}
+      {/* Directory list */}
       {showListTable && children.length > 0 && (
-        <div className="border-t border-slate-100 dark:border-slate-800 max-h-56 overflow-y-auto relative">
-          <table className="w-full text-left border-separate border-spacing-0 text-xs">
-            <thead className="sticky top-0 z-20 bg-slate-50 dark:bg-slate-900 text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-tight">
+        <div className="border-t border-[var(--border-subtle)] max-h-60 overflow-y-auto overscroll-contain">
+          <table className="w-full text-start border-separate border-spacing-0 text-xs">
+            <thead className="sticky top-0 z-10 bg-[var(--bg-surface)] text-[11px] text-[var(--text-tertiary)]">
               <tr>
-                <th className="sticky top-0 z-20 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 py-2 pl-4 pr-2 font-semibold">
+                <th className="sticky top-0 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] py-2 ps-4 pe-2 font-medium text-start">
                   Name
                 </th>
-                <th className="sticky top-0 z-20 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 py-2 px-2 font-semibold">
+                <th className="sticky top-0 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] py-2 px-2 font-medium text-start">
                   Category
                 </th>
-                <th className="sticky top-0 z-20 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 py-2 px-2 font-semibold text-right">
-                  Items
-                </th>
-                <th className="sticky top-0 z-20 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 py-2 px-2 font-semibold text-right">
+                <th className="sticky top-0 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] py-2 px-2 font-medium text-end hidden sm:table-cell">
                   Modified
                 </th>
-                <th className="sticky top-0 z-20 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 py-2 pl-2 pr-4 font-semibold text-right">
+                <th className="sticky top-0 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] py-2 ps-2 pe-4 font-medium text-end">
                   Size
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+            <tbody>
               {children.slice(0, 25).map((child) => {
                 const isDir = child.type === 'directory';
+                const canOpen = isDir && !child.permissionDenied;
                 const pct =
                   activeNode.size > 0
                     ? Math.min(100, (child.size / activeNode.size) * 100)
                     : 0;
-                const catMeta =
-                  CATEGORY_META[child.category] || CATEGORY_META.system_apps;
+                const catMeta = CATEGORY_META[child.category] || CATEGORY_META.system_apps;
 
                 return (
                   <tr
                     key={child.id}
-                    onClick={() => {
-                      if (isDir && !child.permissionDenied) {
-                        onNavigateToPath(child.path);
-                      }
-                    }}
-                    className={`transition-colors ${
-                      isDir && !child.permissionDenied
-                        ? 'hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer'
-                        : 'opacity-80'
+                    className={`border-b border-[var(--border-subtle)] last:border-b-0 transition-colors duration-100 ${
+                      canOpen ? 'hover:bg-[var(--bg-subtle)]/70' : 'opacity-75'
                     }`}
                   >
-                    <td className="py-2 pl-4 pr-2 font-medium text-slate-800 dark:text-slate-200 max-w-[220px]">
-                      <div className="flex items-center gap-2 truncate">
-                        {child.permissionDenied ? (
-                          <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                        ) : isDir ? (
-                          <Folder className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
-                        ) : child.type === 'aggregated' ? (
-                          <Layers className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
-                        ) : (
-                          <FileText className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
-                        )}
-                        <span className="truncate">{child.name}</span>
-                        {child.safetyLevel && (
-                          <span
-                            className={`px-1.5 py-0.2 rounded text-[10px] font-medium shrink-0 ${
-                              child.safetyLevel === 'safe'
-                                ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                                : 'bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                            }`}
-                          >
-                            {child.safetyLevel === 'safe' ? 'Safe' : 'Review'}
-                          </span>
-                        )}
-                      </div>
+                    <td className="py-2 ps-4 pe-2 max-w-[240px]">
+                      {canOpen ? (
+                        <button
+                          type="button"
+                          onClick={() => onNavigateToPath(child.path)}
+                          className="w-full flex items-center gap-2 text-start font-medium text-[var(--text-primary)] cursor-pointer min-w-0"
+                        >
+                          <Folder
+                            className="w-3.5 h-3.5 text-[var(--text-tertiary)] shrink-0"
+                            strokeWidth={1.75}
+                          />
+                          <span className="truncate">{child.name}</span>
+                          {child.safetyLevel && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium shrink-0 ${
+                                child.safetyLevel === 'safe'
+                                  ? 'bg-[var(--safe-bg)] text-[var(--safe-text)]'
+                                  : 'bg-[var(--review-bg)] text-[var(--review-text)]'
+                              }`}
+                            >
+                              {child.safetyLevel === 'safe' ? 'Safe' : 'Review'}
+                            </span>
+                          )}
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-2 text-[var(--text-secondary)] min-w-0">
+                          {child.permissionDenied ? (
+                            <Lock
+                              className="w-3.5 h-3.5 text-[var(--review-text)] shrink-0"
+                              strokeWidth={1.75}
+                            />
+                          ) : child.type === 'aggregated' ? (
+                            <Layers
+                              className="w-3.5 h-3.5 text-[var(--text-tertiary)] shrink-0"
+                              strokeWidth={1.75}
+                            />
+                          ) : (
+                            <FileText
+                              className="w-3.5 h-3.5 text-[var(--text-tertiary)] shrink-0"
+                              strokeWidth={1.75}
+                            />
+                          )}
+                          <span className="truncate">{child.name}</span>
+                        </div>
+                      )}
                     </td>
                     <td className="py-2 px-2">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${catMeta.badgeBg} ${catMeta.badgeText}`}
-                      >
+                      <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
                         <span className={`w-1.5 h-1.5 rounded-full ${catMeta.dotColor}`} />
                         {catMeta.shortLabel}
                       </span>
                     </td>
-                    <td className="py-2 px-2 text-right text-slate-500 dark:text-slate-400 tabular-nums">
-                      {formatNumber(child.itemCount)}
+                    <td className="py-2 px-2 text-end text-[var(--text-tertiary)] tabular-nums hidden sm:table-cell">
+                      {child.lastModified ? formatRelativeAge(child.lastModified) : '–'}
                     </td>
-                    <td className="py-2 px-2 text-right text-slate-400 dark:text-slate-500 tabular-nums">
-                      {child.lastModified ? formatRelativeAge(child.lastModified) : '—'}
-                    </td>
-                    <td className="py-2 pl-2 pr-4 text-right font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
-                      <div className="flex items-center justify-end gap-2">
-                        <div className="w-12 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden hidden sm:block">
+                    <td className="py-2 ps-2 pe-4 text-end font-medium text-[var(--text-primary)] tabular-nums">
+                      <div className="flex items-center justify-end gap-2.5">
+                        <div
+                          className="w-12 h-1 bg-[var(--bg-subtle)] rounded-full overflow-hidden hidden sm:block"
+                          aria-hidden="true"
+                        >
                           <div
                             style={{ width: `${Math.max(4, pct)}%` }}
-                            className={`h-full rounded-full ${catMeta.dotColor}`}
+                            className={`h-full rounded-full ${catMeta.barColor}`}
                           />
                         </div>
                         <span>{formatBytes(child.size)}</span>
@@ -361,6 +352,6 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
           </table>
         </div>
       )}
-    </div>
+    </section>
   );
-};
+}

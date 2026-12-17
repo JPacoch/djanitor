@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>djanitor — Fast local disk analyser &amp; safe cleanup scripts</title>
+    <meta
+      name="description"
+      content="Inspect where your disk space goes with a parallel Rust scanner, interactive treemap, and reviewable Bash or PowerShell cleanup scripts. Open source, local-first, nothing auto-deleted."
+    />
+    <meta
+      name="keywords"
+      content="disk space analyser, disk cleanup, treemap, developer storage, node_modules cleaner, rust scanner, bun, docker, open source"
+    />
+    <meta name="author" content="Jakub Pacocha" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0c" media="(prefers-color-scheme: dark)" />
+    <link rel="canonical" href="https://djanitor.vercel.app/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="djanitor" />
+    <meta property="og:title" content="djanitor — Fast local disk analyser &amp; safe cleanup scripts" />
+    <meta
+      property="og:description"
+      content="Parallel Rust disk scanning, interactive treemap exploration, and transparent Bash or PowerShell cleanup scripts you inspect before running."
+    />
+    <meta property="og:url" content="https://djanitor.vercel.app/" />
+    <meta property="og:image" content="https://djanitor.vercel.app/og-image.svg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="djanitor interactive disk space treemap and cleanup assistant" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="djanitor — Fast local disk analyser &amp; safe cleanup scripts" />
+    <meta
+      name="twitter:description"
+      content="Parallel Rust disk scanning, interactive treemap, and reviewable cleanup scripts. Open source and local-first."
+    />
+    <meta name="twitter:image" content="https://djanitor.vercel.app/og-image.svg" />
+
+    <!-- Structured data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "djanitor",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Linux, macOS, Windows",
+        "description": "Local disk space analyser with a parallel Rust scanner core, interactive treemap, and reviewable Bash or PowerShell cleanup script generator.",
+        "url": "https://djanitor.vercel.app/",
+        "downloadUrl": "https://github.com/JPacoch/djanitor/releases",
+        "softwareVersion": "0.1",
+        "license": "https://opensource.org/licenses/MIT",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Jakub Pacocha",
+          "url": "https://jakubpacocha.com"
+        },
+        "codeRepository": "https://github.com/JPacoch/djanitor"
+      }
+    </script>
+
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('djanitor_theme');
+          var dark =
+            saved === 'dark' ||
+            (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

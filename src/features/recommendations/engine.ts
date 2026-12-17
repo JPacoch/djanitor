@@ -1,4 +1,5 @@
 import type { FileTreeNode, Recommendation, StorageCategory } from '../../types';
+import { normalizePath } from '../../utils/format';
 import { RECOMMENDATION_RULES, type RecommendationRuleContext } from './rules';
 
 const MEDIA_DOC_EXTENSIONS = new Set([
@@ -16,13 +17,12 @@ export function classifyPathCategory(
   homeDir: string,
   isDirectory: boolean
 ): StorageCategory {
-  const norm = fullPath.replace(/\\/g, '/');
-  const normHome = homeDir.replace(/\\/g, '/').replace(/\/+$/, '');
+  const norm = normalizePath(fullPath);
+  const normHome = normalizePath(homeDir);
   const rel = norm.startsWith(normHome + '/') ? norm.slice(normHome.length + 1) : norm;
   const lowerRel = rel.toLowerCase();
   const lowerName = name.toLowerCase();
 
-  // 1. AI Models
   if (
     lowerRel.includes('.ollama') ||
     lowerRel.includes('huggingface') ||
@@ -34,7 +34,6 @@ export function classifyPathCategory(
     return 'ai_models';
   }
 
-  // 2. Mobile SDKs (iOS & Android)
   if (
     lowerRel.includes('android/sdk') ||
     lowerRel.includes('.android') ||
@@ -45,7 +44,6 @@ export function classifyPathCategory(
     return 'mobile_sdks';
   }
 
-  // 3. Package caches
   if (
     lowerRel.startsWith('.cache/') ||
     lowerRel === '.cache' ||
@@ -61,7 +59,6 @@ export function classifyPathCategory(
     return 'package_caches';
   }
 
-  // 4. Development tools
   if (
     lowerRel.startsWith('.bun') ||
     lowerRel.startsWith('.cargo') ||
@@ -80,7 +77,6 @@ export function classifyPathCategory(
     return 'dev_tools';
   }
 
-  // 5. Documents & media
   if (
     lowerRel.startsWith('documents') ||
     lowerRel.startsWith('downloads') ||
@@ -92,7 +88,6 @@ export function classifyPathCategory(
     return 'documents_media';
   }
 
-  // 6. Code projects
   if (
     lowerRel.startsWith('personal') ||
     lowerRel.startsWith('projects') ||
@@ -116,7 +111,6 @@ export function classifyPathCategory(
     if (CODE_EXTENSIONS.has(ext)) return 'code_projects';
   }
 
-  // 7. System & applications (e.g. .config, .local, .ssh, Library, AppData)
   return 'system_apps';
 }
 
@@ -128,12 +122,10 @@ export function matchRecommendationRule(
   activeWorkspacePath: string,
   lastModified?: number
 ): { recommendation: Recommendation; stopDescending: boolean } | null {
-  if (size <= 0) {
-    return null;
-  }
+  if (size <= 0) return null;
 
-  const normalizedPath = fullPath.replace(/\\/g, '/').replace(/\/+$/, '');
-  const normHome = homeDir.replace(/\\/g, '/').replace(/\/+$/, '');
+  const normalizedPath = normalizePath(fullPath);
+  const normHome = normalizePath(homeDir);
   const relativeToHome = normalizedPath.startsWith(normHome + '/')
     ? normalizedPath.slice(normHome.length + 1)
     : normalizedPath;
@@ -149,14 +141,16 @@ export function matchRecommendationRule(
   };
 
   for (const rule of RECOMMENDATION_RULES) {
-    if (rule.matches(ctx)) {
-      const safetyLevel =
-        typeof rule.safetyLevel === 'function' ? rule.safetyLevel(ctx) : rule.safetyLevel;
-      const title = typeof rule.title === 'function' ? rule.title(ctx) : rule.title;
-      const reason = typeof rule.reason === 'function' ? rule.reason(ctx) : rule.reason;
+    if (!rule.matches(ctx)) continue;
 
-      const id = `rec_${rule.id}_${Buffer.from(normalizedPath).toString('base64url').slice(0, 16)}`;
-      const recommendation: Recommendation = {
+    const safetyLevel =
+      typeof rule.safetyLevel === 'function' ? rule.safetyLevel(ctx) : rule.safetyLevel;
+    const title = typeof rule.title === 'function' ? rule.title(ctx) : rule.title;
+    const reason = typeof rule.reason === 'function' ? rule.reason(ctx) : rule.reason;
+    const id = `rec_${rule.id}_${Buffer.from(normalizedPath).toString('base64url').slice(0, 16)}`;
+
+    return {
+      recommendation: {
         id,
         ruleId: rule.id,
         title,
@@ -173,13 +167,9 @@ export function matchRecommendationRule(
         requiresConfirmation: safetyLevel === 'review',
         lastModified,
         sharedWarning: rule.sharedWarning,
-      };
-
-      return {
-        recommendation,
-        stopDescending: Boolean(rule.stopDescendingOnMatch),
-      };
-    }
+      },
+      stopDescending: Boolean(rule.stopDescendingOnMatch),
+    };
   }
 
   return null;

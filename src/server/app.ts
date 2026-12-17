@@ -8,23 +8,20 @@ import {
   handleScanStatus,
 } from './scanApi';
 
-export async function handleApiRequest(req: Request): Promise<Response | null> {
-  const url = new URL(req.url);
-  const { pathname } = url;
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+};
 
+export async function handleApiRequest(req: Request): Promise<Response | null> {
+  const { pathname } = new URL(req.url);
   if (!pathname.startsWith('/api/')) {
     return null;
   }
 
-  // CORS headers for local dev flexibility
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
-  };
-
   if (req.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
 
   let response: Response;
@@ -49,10 +46,9 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
     response = Response.json({ error: `Not found: ${pathname}` }, { status: 404 });
   }
 
-  // Attach CORS headers
   const headers = new Headers(response.headers);
-  for (const [k, v] of Object.entries(corsHeaders)) {
-    headers.set(k, v);
+  for (const [key, value] of Object.entries(CORS_HEADERS)) {
+    headers.set(key, value);
   }
 
   return new Response(response.body, {
@@ -63,15 +59,13 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
 }
 
 export function startApiServer(port = 3001) {
-  const server = Bun.serve({
+  return Bun.serve({
     port,
     idleTimeout: 120,
     async fetch(req) {
       const apiRes = await handleApiRequest(req);
       if (apiRes) return apiRes;
-      return new Response('djanitor API Server Running', { status: 200 });
+      return new Response('djanitor API server running', { status: 200 });
     },
   });
-
-  return server;
 }

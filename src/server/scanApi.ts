@@ -7,30 +7,17 @@ import {
   runFilesystemScan,
 } from '../features/scanner/scanner';
 
-let activeScanPromise: Promise<any> | null = null;
-
 export async function handleScanStart(req: Request): Promise<Response> {
   try {
-    const body = (await req.json().catch(() => ({}))) as {
-      rootPath?: string;
-    };
-
-    activeScanPromise = runFilesystemScan(body.rootPath);
-    const result = await activeScanPromise;
+    const body = (await req.json().catch(() => ({}))) as { rootPath?: string };
+    const result = await runFilesystemScan(body.rootPath);
     return Response.json(result);
-  } catch (err: any) {
-    if (err?.message === 'SCAN_CANCELLED') {
-      return Response.json(
-        { cancelled: true, progress: getScanProgress() },
-        { status: 200 }
-      );
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Filesystem scan failed';
+    if (message === 'SCAN_CANCELLED') {
+      return Response.json({ cancelled: true, progress: getScanProgress() }, { status: 200 });
     }
-    return Response.json(
-      { error: err?.message || 'Failed to complete filesystem scan' },
-      { status: 500 }
-    );
-  } finally {
-    activeScanPromise = null;
+    return Response.json({ error: message }, { status: 500 });
   }
 }
 
@@ -42,8 +29,7 @@ export function handleScanStatus(): Response {
 }
 
 export function handleScanCancel(): Response {
-  const progress = cancelActiveScan();
-  return Response.json({ cancelled: true, progress });
+  return Response.json({ cancelled: true, progress: cancelActiveScan() });
 }
 
 export function handleScanResult(): Response {
