@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing git tag to release (e.g. v0.1)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -16,6 +22,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -61,6 +69,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -89,6 +99,7 @@ jobs:
       - name: Checkout full history
         uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 0
 
       - name: Download scanner artifacts
@@ -104,9 +115,8 @@ jobs:
           cat SHA256SUMS.txt
 
       - name: Build release notes
-        id: notes
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
           REPO: ${{ github.repository }}
         run: |
           PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || echo "")
@@ -145,13 +155,13 @@ jobs:
             echo ""
             echo "### Prebuilt Rust scanner binaries"
             echo ""
-            echo "Attachable native binaries for Linux (x86_64), macOS (arm64), and Windows (x86_64) are included below along with \`SHA256SUMS.txt\`."
+            echo "Native binaries for Linux (x86_64), macOS (arm64), and Windows (x86_64) are attached below along with \`SHA256SUMS.txt\`."
           } > release-notes.md
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           PRERELEASE_FLAG=""
           if [[ "$TAG" == *-* ]]; then
