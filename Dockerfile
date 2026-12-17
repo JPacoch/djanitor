@@ -19,6 +19,10 @@ RUN bun run build
 
 FROM oven/bun:1-alpine AS runner
 
+LABEL org.opencontainers.image.source="https://github.com/JPacoch/djanitor"
+LABEL org.opencontainers.image.description="Local disk space analyser with a parallel Rust scanner, interactive treemap, and reviewable cleanup scripts."
+LABEL org.opencontainers.image.licenses="MIT"
+
 WORKDIR /app
 
 ENV NODE_ENV=production

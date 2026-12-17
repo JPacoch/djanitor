@@ -7,12 +7,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing git tag to release (e.g. v0.1)"
+        description: "Existing git tag to release (e.g. v0.1.2)"
         required: true
         type: string
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   verify:
@@ -47,22 +48,25 @@ jobs:
           bun run build
           bun run build:site
 
-  build-scanner:
-    name: Build scanner (${{ matrix.artifact }})
+  build-bundles:
+    name: Standalone bundle (${{ matrix.target }})
     needs: verify
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
-            binary: djanitor-scanner
-            artifact: djanitor-scanner-linux-x86_64
+            target: linux-x86_64
+            ext: ""
+            archive: tar.gz
           - os: macos-latest
-            binary: djanitor-scanner
-            artifact: djanitor-scanner-darwin-arm64
+            target: darwin-arm64
+            ext: ""
+            archive: tar.gz
           - os: windows-latest
-            binary: djanitor-scanner.exe
-            artifact: djanitor-scanner-windows-x86_64.exe
+            target: windows-x86_64
+            ext: ".exe"
+            archive: zip
 
     runs-on: ${{ matrix.os }}
 
@@ -75,24 +79,116 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Build release binary
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Build Rust scanner
         run: cargo build --release --manifest-path rust-scanner/Cargo.toml
 
-      - name: Stage artifact
-        shell: bash
+      - name: Install dependencies and build UI
         run: |
-          mkdir -p release-assets
-          cp "rust-scanner/target/release/${{ matrix.binary }}" "release-assets/${{ matrix.artifact }}"
+          bun install --frozen-lockfile
+          bun run build
 
-      - name: Upload scanner artifact
+      - name: Compile standalone djanitor binary
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          BUNDLE_DIR="djanitor-${TAG}-${{ matrix.target }}"
+          mkdir -p "$BUNDLE_DIR" release-assets
+          bun build --compile src/server/prod.ts --outfile "${BUNDLE_DIR}/djanitor${{ matrix.ext }}"
+          cp "rust-scanner/target/release/djanitor-scanner${{ matrix.ext }}" "${BUNDLE_DIR}/djanitor-scanner${{ matrix.ext }}"
+          cp -r dist "${BUNDLE_DIR}/dist"
+          cp LICENSE "${BUNDLE_DIR}/LICENSE"
+
+      - name: Package tar.gz archive
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          BUNDLE_DIR="djanitor-${TAG}-${{ matrix.target }}"
+          tar -czf "release-assets/${BUNDLE_DIR}.tar.gz" "$BUNDLE_DIR"
+
+      - name: Package zip archive
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          $BundleDir = "djanitor-$env:TAG-${{ matrix.target }}"
+          Compress-Archive -Path $BundleDir -DestinationPath "release-assets/$BundleDir.zip"
+
+      - name: Upload bundle artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact }}
-          path: release-assets/${{ matrix.artifact }}
+          name: bundle-${{ matrix.target }}
+          path: release-assets/*
+
+  docker:
+    name: Publish Docker image (GHCR)
+    needs: verify
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute image tags
+        id: meta
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+          REPO_LOWER: ${{ github.repository }}
+        run: |
+          IMAGE="ghcr.io/${REPO_LOWER,,}"
+          CLEAN_VER="${TAG#v}"
+          TAGS="${IMAGE}:${TAG},${IMAGE}:${CLEAN_VER}"
+
+          if [[ "$TAG" != *-* ]]; then
+            TAGS="${TAGS},${IMAGE}:latest"
+            if [[ "$CLEAN_VER" =~ ^([0-9]+\.[0-9]+)\.[0-9]+$ ]]; then
+              TAGS="${TAGS},${IMAGE}:${BASH_REMATCH[1]}"
+            fi
+          fi
+
+          echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push multi-arch image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ inputs.tag || github.ref_name }}
+            org.opencontainers.image.revision=${{ github.sha }}
 
   publish:
     name: Publish GitHub Release
-    needs: build-scanner
+    needs: [build-bundles, docker]
     runs-on: ubuntu-latest
 
     steps:
@@ -102,7 +198,7 @@ jobs:
           ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 0
 
-      - name: Download scanner artifacts
+      - name: Download release bundles
         uses: actions/download-artifact@v4
         with:
           path: release-assets
@@ -111,7 +207,7 @@ jobs:
       - name: Generate checksums
         run: |
           cd release-assets
-          sha256sum djanitor-scanner-* > SHA256SUMS.txt
+          sha256sum djanitor-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Build release notes
@@ -120,26 +216,32 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || echo "")
+          IMAGE="ghcr.io/${REPO,,}"
 
           {
             echo "## djanitor ${TAG}"
             echo ""
             echo "Local disk space analyser with a parallel Rust scanner core, interactive treemap, and reviewable Bash or PowerShell cleanup scripts."
             echo ""
-            echo "### Quick start"
+            echo "### Standalone downloads (no Bun, Rust, or Git required)"
+            echo ""
+            echo "Download the archive for your platform below, extract it, and run \`./djanitor\` (or \`djanitor.exe\` on Windows), then open **http://localhost:3000**."
+            echo ""
+            echo "- **Linux (x86_64 / WSL):** \`djanitor-${TAG}-linux-x86_64.tar.gz\`"
+            echo "- **macOS (Apple Silicon):** \`djanitor-${TAG}-darwin-arm64.tar.gz\`"
+            echo "- **Windows (x86_64):** \`djanitor-${TAG}-windows-x86_64.zip\`"
+            echo ""
+            echo "### Docker & Portainer (multi-arch: amd64 + arm64)"
             echo ""
             echo '```bash'
-            echo "git clone https://github.com/${REPO}.git"
-            echo "cd djanitor"
-            echo "git checkout ${TAG}"
-            echo "bun install && bun run build:scanner && bun dev"
+            echo "docker run --rm -p 3000:3000 \\"
+            echo "  -v \"\$HOME:/scan:ro\" \\"
+            echo "  -e SCAN_ROOT=/scan \\"
+            echo "  -e HOST_PATH_PREFIX=\"\$HOME\" \\"
+            echo "  ${IMAGE}:${TAG}"
             echo '```'
             echo ""
-            echo "Or run in Docker (read-only mount):"
-            echo ""
-            echo '```bash'
-            echo 'SCAN_HOST_PATH=$HOME docker compose up -d --build'
-            echo '```'
+            echo "Or pull via \`docker-compose.yml\` / Portainer using \`image: ${IMAGE}:${TAG}\`."
             echo ""
             echo "### Changes"
             echo ""
@@ -153,9 +255,11 @@ jobs:
               echo ""
             fi
             echo ""
-            echo "### Prebuilt Rust scanner binaries"
+            echo "### Checksums"
             echo ""
-            echo "Native binaries for Linux (x86_64), macOS (arm64), and Windows (x86_64) are attached below along with \`SHA256SUMS.txt\`."
+            echo '```text'
+            cat release-assets/SHA256SUMS.txt
+            echo '```'
           } > release-notes.md
 
       - name: Create GitHub Release

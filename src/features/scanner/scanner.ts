@@ -49,8 +49,11 @@ export function getDefaultHomeDir(): string {
 
 function resolveRustScannerBin(): string | null {
   const exeName = process.platform === 'win32' ? 'djanitor-scanner.exe' : 'djanitor-scanner';
+  const execDir = path.dirname(process.execPath);
   const candidates = [
     process.env.DJANITOR_SCANNER_BIN,
+    path.resolve(execDir, exeName),
+    path.resolve(execDir, 'bin', exeName),
     path.resolve(process.cwd(), 'rust-scanner', 'target', 'release', exeName),
     path.resolve(process.cwd(), 'bin', exeName),
   ].filter((p): p is string => Boolean(p));

@@ -1,9 +1,8 @@
 services:
   djanitor:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: djanitor:latest
+    image: ghcr.io/jpacoch/djanitor:latest
+    # Uncomment the line below to build locally instead of pulling from GHCR
+    # build: .
     container_name: djanitor
     restart: unless-stopped
     ports:

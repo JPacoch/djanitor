@@ -20,33 +20,45 @@ import { useGitHubInfo } from './useGitHubInfo';
 const PREF_KEY_THEME = 'djanitor_theme';
 const REPO_URL = __BUILD_INFO__.repoUrl;
 
-type InstallTab = 'bun' | 'docker' | 'portainer';
+type InstallTab = 'docker' | 'standalone' | 'portainer' | 'source';
 
 const INSTALL_SNIPPETS: Record<
   InstallTab,
   { label: string; note: string; code: string }
 > = {
-  bun: {
-    label: 'Bun (local)',
-    note: 'Runs natively on Linux, macOS, WSL, and Windows. Rust build is optional; Bun fallback runs automatically.',
-    code: `git clone ${REPO_URL}.git
-cd djanitor
-bun install
-bun run build:scanner
-bun dev`,
-  },
   docker: {
-    label: 'Docker Compose',
-    note: 'Mounts your target folder read-only (:ro) and compiles the Rust scanner inside the container.',
-    code: `git clone ${REPO_URL}.git
-cd djanitor
-SCAN_HOST_PATH=$HOME docker compose up -d --build`,
+    label: 'Docker',
+    note: 'Pulls the prebuilt multi-arch image (amd64 + arm64) from GHCR with a read-only (:ro) host mount.',
+    code: `docker run --rm -p 3000:3000 \\
+  -v "$HOME:/scan:ro" \\
+  -e SCAN_ROOT=/scan \\
+  -e HOST_PATH_PREFIX="$HOME" \\
+  ghcr.io/jpacoch/djanitor:latest`,
+  },
+  standalone: {
+    label: 'Standalone',
+    note: 'Download the Linux, macOS, or Windows archive from GitHub Releases. No Bun, Rust, or Git required.',
+    code: `# Linux / macOS / WSL (or unzip on Windows & run djanitor.exe)
+tar -xzf djanitor-v0.1.2-linux-x86_64.tar.gz
+cd djanitor-v0.1.2-linux-x86_64
+./djanitor`,
   },
   portainer: {
     label: 'Portainer',
-    note: 'Deploy directly from the repository using docker-compose.yml with these stack variables.',
-    code: `SCAN_HOST_PATH=/home/youruser
+    note: 'Paste docker-compose.yml into Portainer Stacks using the prebuilt GHCR image and set these variables.',
+    code: `image: ghcr.io/jpacoch/djanitor:latest
+
+# Stack environment variables:
+SCAN_HOST_PATH=/home/youruser
 DJANITOR_PORT=3000`,
+  },
+  source: {
+    label: 'From source',
+    note: 'For local development on Bun. Rust scanner build is optional; Bun fallback runs automatically.',
+    code: `git clone ${REPO_URL}.git
+cd djanitor
+bun install && bun run build:scanner
+bun dev`,
   },
 };
 
@@ -136,7 +148,7 @@ function RevealSection({
 
 export function WebsiteApp() {
   const [isDark, setIsDark] = useState<boolean>(loadInitialDarkMode);
-  const [installTab, setInstallTab] = useState<InstallTab>('bun');
+  const [installTab, setInstallTab] = useState<InstallTab>('docker');
   const [copiedInstall, setCopiedInstall] = useState(false);
   const ghInfo = useGitHubInfo();
 
@@ -515,9 +527,9 @@ export function WebsiteApp() {
               <div
                 role="tablist"
                 aria-label="Installation method"
-                className="pt-2 inline-flex items-center bg-[var(--bg-subtle)] p-1 rounded-xl text-xs"
+                className="pt-2 inline-flex flex-wrap items-center bg-[var(--bg-subtle)] p-1 rounded-xl text-xs"
               >
-                {(['bun', 'docker', 'portainer'] as InstallTab[]).map((tab) => (
+                {(['docker', 'standalone', 'portainer', 'source'] as InstallTab[]).map((tab) => (
                   <button
                     key={tab}
                     type="button"
@@ -569,7 +581,7 @@ export function WebsiteApp() {
                 </div>
 
                 {/* Fixed height so switching tabs never shifts the footer */}
-                <div className="h-[148px] px-4 py-4 bg-zinc-950 text-zinc-100 font-mono text-xs leading-relaxed overflow-x-auto flex items-center">
+                <div className="h-[156px] px-4 py-4 bg-zinc-950 text-zinc-100 font-mono text-xs leading-relaxed overflow-x-auto flex items-center">
                   <pre className="whitespace-pre">{currentInstall.code}</pre>
                 </div>
 
